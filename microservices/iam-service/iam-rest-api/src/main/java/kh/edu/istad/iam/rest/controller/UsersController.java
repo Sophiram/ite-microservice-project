@@ -46,7 +46,6 @@ import kh.edu.istad.iam.rest.dto.response.RoleAssignmentResponse;
 import kh.edu.istad.iam.rest.dto.request.UpdateUserProfileRequest;
 import kh.edu.istad.iam.rest.dto.response.UserAuthoritiesResponse;
 import kh.edu.istad.iam.rest.dto.response.UserResponse;
-import kh.edu.istad.iam.rest.util.ApiAuthentication;
 import kh.edu.istad.iam.rest.util.ApiPageParameters;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -61,7 +60,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import kh.edu.istad.iam.application.port.out.UserRepository;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -89,7 +87,6 @@ public class UsersController {
     private final GetUserAuthoritiesUseCase getUserAuthoritiesUseCase;
     private final ListUserIdentitiesUseCase listUserIdentitiesUseCase;
     private final UnlinkIdentityUseCase unlinkIdentityUseCase;
-    private final UserRepository userRepository;
 
     @PostMapping("/auth/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterUserRequest body) {
@@ -131,42 +128,42 @@ public class UsersController {
     }
 
     @DeleteMapping("/users/{uuid}")
-    @PreAuthorize("hasAuthority('user:delete') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:delete') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable UUID uuid) {
         deleteUserUseCase.execute(uuid);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/users/{uuid}/enable")
-    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> enable(@PathVariable UUID uuid) {
         enableUserUseCase.execute(uuid);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/users/{uuid}/disable")
-    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> disable(@PathVariable UUID uuid) {
         disableUserUseCase.execute(uuid);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/users/{uuid}/lock")
-    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> lock(@PathVariable UUID uuid) {
         lockUserUseCase.execute(uuid);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/users/{uuid}/unlock")
-    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> unlock(@PathVariable UUID uuid) {
         unlockUserUseCase.execute(uuid);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/users/{uuid}/password")
-    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:update') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> resetPassword(@PathVariable UUID uuid,
                                                @Valid @RequestBody ResetPasswordRequest body) {
         resetUserPasswordUseCase.execute(new ResetUserPasswordCommand(uuid, body.newPassword()));
@@ -180,7 +177,7 @@ public class UsersController {
     }
 
     @PostMapping("/users/{uuid}/roles")
-    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public List<RoleAssignmentResponse> assignRoles(@PathVariable UUID uuid,
                                                     @Valid @RequestBody AssignRolesToUserRequest body) {
         return assignRolesToUserUseCase.execute(new AssignRolesToUserCommand(
@@ -189,7 +186,7 @@ public class UsersController {
     }
 
     @DeleteMapping("/users/{uuid}/roles/{roleUuid}")
-    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> revokeRole(@PathVariable UUID uuid, @PathVariable UUID roleUuid,
                                            @RequestParam(required = false) String reason) {
         revokeRoleFromUserUseCase.execute(new RevokeRoleFromUserCommand(uuid, roleUuid, reason));
@@ -197,7 +194,7 @@ public class UsersController {
     }
 
     @PostMapping("/users/{uuid}/permissions")
-    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public List<PermissionGrantResponse> grantPermissions(@PathVariable UUID uuid,
             @Valid @RequestBody GrantPermissionsToUserRequest body) {
         return grantPermissionsToUserUseCase.execute(new GrantPermissionsToUserCommand(
@@ -206,7 +203,7 @@ public class UsersController {
     }
 
     @DeleteMapping("/users/{uuid}/permissions/{permissionUuid}")
-    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or isAuthenticated()")
+    @PreAuthorize("hasAuthority('user:assign') or hasRole('ADMIN') or hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<Void> revokePermission(@PathVariable UUID uuid, @PathVariable UUID permissionUuid,
             @RequestParam(defaultValue = "GRANT") kh.edu.istad.iam.domain.entity.Effect effect,
             @RequestParam(required = false) String reason) {
@@ -269,31 +266,16 @@ public class UsersController {
         if (authentication == null) {
             throw new org.springframework.security.access.AccessDeniedException("Unauthenticated");
         }
-        if (authentication.getPrincipal() instanceof OAuth2User oauthUser) {
-            Object uuidAttr = oauthUser.getAttribute("iam_user_uuid");
-            if (uuidAttr != null) {
-                try {
-                    return UUID.fromString(uuidAttr.toString());
-                } catch (Exception ignored) {}
-            }
-            Object usernameAttr = oauthUser.getAttribute("iam_username");
-            if (usernameAttr != null) {
-                var found = userRepository.findByUsernameOrEmail(usernameAttr.toString());
-                if (found.isPresent()) return found.get().getUuid();
-            }
-            Object emailAttr = oauthUser.getAttribute("email");
-            if (emailAttr != null) {
-                var found = userRepository.findByEmail(emailAttr.toString());
-                if (found.isPresent()) return found.get().getUuid();
-            }
-        }
+        OAuth2User oauth = authentication.getPrincipal() instanceof OAuth2User user ? user : null;
         String name = authentication.getName();
-        try {
-            return UUID.fromString(name);
-        } catch (IllegalArgumentException e) {
-            return userRepository.findByUsernameOrEmail(name)
-                    .map(kh.edu.istad.iam.domain.entity.User::getUuid)
-                    .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + name));
-        }
+        return getUserUseCase.resolveUuid(attribute(oauth, "iam_user_uuid"), attribute(oauth, "iam_username"),
+                        attribute(oauth, "email"), name)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "User not found: " + name));
+    }
+
+    private String attribute(OAuth2User user, String key) {
+        Object value = user == null ? null : user.getAttribute(key);
+        return value == null ? null : value.toString();
     }
 }

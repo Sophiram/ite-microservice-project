@@ -27,6 +27,11 @@ public class Customer extends AggregateRoot<CustomerId> {
         return username;
     }
 
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
     private Customer(Builder builder) {
         super.setId(builder.id);
         username = builder.username;

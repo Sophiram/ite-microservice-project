@@ -10,10 +10,10 @@ public final class TerminateUserSessionUseCase {
     }
 
     public void execute(String sessionId) {
-        if (sessionId == null || sessionId.isBlank()) {
-            sessionPort.terminateAllOtherSessions();
-        } else {
-            sessionPort.terminateSession(sessionId);
-        }
+        sessionPort.terminateSession(sessionId);
+    }
+
+    public void terminateOthers(String currentSessionId) {
+        sessionPort.terminateAllOtherSessions(currentSessionId);
     }
 }

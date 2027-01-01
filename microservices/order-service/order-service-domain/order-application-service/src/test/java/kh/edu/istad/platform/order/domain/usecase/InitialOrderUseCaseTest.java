@@ -1,11 +1,10 @@
 package kh.edu.istad.platform.order.domain.usecase;
 
 import kh.edu.istad.common.domain.valueobject.OrderStatus;
-import kh.edu.istad.platform.order.domain.dto.InitialOrderCommand;
-import kh.edu.istad.platform.order.domain.dto.InitialOrderResult;
+import kh.edu.istad.platform.order.domain.command.create.InitialOrderCommand;
 import kh.edu.istad.platform.order.domain.entity.Order;
 import kh.edu.istad.platform.order.domain.exception.OrderDomainException;
-import kh.edu.istad.platform.order.domain.port.out.OrderRepository;
+import kh.edu.istad.platform.order.domain.port.output.repository.OrderRepository;
 import kh.edu.istad.platform.order.domain.service.OrderDomainService;
 import kh.edu.istad.platform.order.domain.service.OrderDomainServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,9 +28,11 @@ class InitialOrderUseCaseTest {
 
     @Mock
     private OrderRepository orderRepository;
+    @Mock
+    private ValidateOrderPriceUseCase validateOrderPriceUseCase;
 
     @Mock
-    private kh.edu.istad.platform.order.domain.port.out.message.OrderEventPublisher orderEventPublisher;
+    private kh.edu.istad.platform.order.domain.port.output.message.OrderEventPublisher orderEventPublisher;
 
     private OrderDomainService orderDomainService;
     private InitialOrderUseCase initialOrderUseCase;
@@ -39,7 +40,16 @@ class InitialOrderUseCaseTest {
     @BeforeEach
     void setUp() {
         orderDomainService = new OrderDomainServiceImpl();
-        initialOrderUseCase = new InitialOrderUseCase(orderDomainService, orderRepository, orderEventPublisher);
+
+        when(validateOrderPriceUseCase.execute(any()))
+                .thenReturn(Mono.empty());
+
+        initialOrderUseCase = new InitialOrderUseCase(
+                orderDomainService,
+                orderRepository,
+                orderEventPublisher,
+                validateOrderPriceUseCase
+        );
     }
 
 

@@ -1,8 +1,9 @@
 package kh.edu.istad.platform.order.persistence.adapter;
 
+import kh.edu.istad.common.domain.valueobject.CustomerId;
 import kh.edu.istad.common.domain.valueobject.OrderId;
 import kh.edu.istad.platform.order.domain.entity.Order;
-import kh.edu.istad.platform.order.domain.port.out.OrderRepository;
+import kh.edu.istad.platform.order.domain.port.output.repository.OrderRepository;
 import kh.edu.istad.platform.order.persistence.entity.OrderAddressEntity;
 import kh.edu.istad.platform.order.persistence.entity.OrderEntity;
 import kh.edu.istad.platform.order.persistence.entity.OrderItemEntity;
@@ -12,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.r2dbc.core.R2dbcEntityTemplate;
 import org.springframework.data.relational.core.query.Criteria;
 import org.springframework.data.relational.core.query.Query;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -20,7 +22,7 @@ import reactor.core.publisher.Mono;
 import java.util.List;
 
 @Slf4j
-@Repository
+@Component
 @RequiredArgsConstructor
 public class OrderRepositoryAdapter implements OrderRepository {
 
@@ -70,6 +72,17 @@ public class OrderRepositoryAdapter implements OrderRepository {
     @Override
     public Flux<Order> findAll() {
         return entityTemplate.select(OrderEntity.class)
+                .all()
+                .flatMap(this::loadOrderDetails);
+    }
+
+    @Override
+    public Flux<Order> findByCustomerId(CustomerId customerId) {
+        if (customerId == null || customerId.value() == null) {
+            return Flux.empty();
+        }
+        return entityTemplate.select(OrderEntity.class)
+                .matching(Query.query(Criteria.where("customer_id").is(customerId.value())))
                 .all()
                 .flatMap(this::loadOrderDetails);
     }

@@ -1,0 +1,33 @@
+pluginManagement {
+    includeBuild('../build-logic')
+
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        maven {
+            name = 'nexus-public'
+            url = uri('http://localhost:8081/repository/maven-public/')
+            allowInsecureProtocol = true
+        }
+        mavenCentral()
+
+        maven {
+            name = 'buf'
+            url = uri('https://buf.build/gen/maven')
+        }
+    }
+
+    versionCatalogs {
+        libs {
+            from(files("../gradle/libs.versions.toml"))
+        }
+    }
+}
+rootProject.name = 'istad-common-kafka'
+include 'istad-common-kafka-model'
+include 'istad-common-kafka-producer'
+include 'istad-common-kafka-consumer'

@@ -5,6 +5,7 @@ import kh.edu.istad.platform.customer.domain.valueobject.Email;
 import kh.edu.istad.platform.customer.domain.valueobject.PhoneNumber;
 import kh.edu.istad.platform.customer.restapi.dto.*;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
 import java.util.UUID;
@@ -14,7 +15,23 @@ public interface CustomerWebMapper {
 
     //  Request → Command
 
-    InitiateCustomerCommand toCommand(CustomerInitiateRequest request);
+//    @Mapping(target = "iamUserId", ignore = true)
+//    InitiateCustomerCommand toCommand(CustomerInitiateRequest request);
+
+    default InitiateCustomerCommand toCommand(
+            UUID iamUserId,
+            String username,
+            CustomerInitiateRequest request
+    ) {
+        return new InitiateCustomerCommand(
+                username,
+                request.familyName(),
+                request.givenName(),
+                request.email(),
+                request.phoneNumber(),
+                iamUserId
+        );
+    }
 
     default UpdateCustomerCommand toCommand(UUID customerId, CustomerUpdateRequest request) {
         return new UpdateCustomerCommand(customerId, request.familyName(), request.givenName());

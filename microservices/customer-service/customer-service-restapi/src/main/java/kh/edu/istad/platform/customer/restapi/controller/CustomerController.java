@@ -9,11 +9,15 @@ import kh.edu.istad.platform.customer.domain.valueobject.CustomerSegment;
 import kh.edu.istad.platform.customer.domain.valueobject.CustomerStatus;
 import kh.edu.istad.platform.customer.restapi.dto.*;
 import kh.edu.istad.platform.customer.restapi.mapper.CustomerWebMapper;
+import kh.edu.istad.platform.customer.restapi.security.AuthenticatedUserResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -31,15 +35,32 @@ public class CustomerController {
     private final UpgradeSegmentUseCase upgradeSegmentUseCase;
     private final CustomerWebMapper customerWebMapper;
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Mono<CustomerInitiateResponse> initiateCustomer(
-            @Valid @RequestBody CustomerInitiateRequest request
+    @GetMapping("/me")
+    public Mono<CustomerResponse> getCurrentCustomer(
+            @AuthenticationPrincipal Jwt jwt
     ) {
-        return initiateCustomerUseCase.execute(customerWebMapper.toCommand(request))
+        return Mono.fromCallable(() -> AuthenticatedUserResolver.resolve(jwt))
+                .flatMap(user -> queryCustomerUseCase.findByIamUserId(user.iamUserId()))
                 .map(customerWebMapper::toResponse);
     }
 
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Mono<CustomerInitiateResponse> initiateCustomer(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody CustomerInitiateRequest request
+    ) {
+        return Mono.fromCallable(() -> AuthenticatedUserResolver.resolve(jwt))
+                .flatMap(user -> {
+                    if (!user.username().equals(request.username())) {
+                        return Mono.error(new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST, "Username does not match authenticated user"));
+                    }
+                    return initiateCustomerUseCase.execute(
+                            customerWebMapper.toCommand(user.iamUserId(), user.username(), request));
+                })
+                .map(customerWebMapper::toResponse);
+    }
 
     @GetMapping
     public Flux<CustomerResponse> getAllCustomers() {

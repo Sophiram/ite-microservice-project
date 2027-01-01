@@ -4,15 +4,15 @@ import kh.edu.istad.common.domain.valueobject.BusinessId;
 import kh.edu.istad.common.domain.valueobject.CustomerId;
 import kh.edu.istad.common.domain.valueobject.Money;
 import kh.edu.istad.common.domain.valueobject.ProductId;
-import kh.edu.istad.platform.order.domain.dto.InitialOrderCommand;
-import kh.edu.istad.platform.order.domain.dto.InitialOrderResult;
+import kh.edu.istad.platform.order.domain.command.create.InitialOrderCommand;
+import kh.edu.istad.platform.order.domain.query.dto.InitialOrderResult;
 import kh.edu.istad.platform.order.domain.entity.Order;
 import kh.edu.istad.platform.order.domain.entity.OrderItem;
 import kh.edu.istad.platform.order.domain.entity.Product;
 import kh.edu.istad.platform.order.domain.event.OrderCreatedEvent;
 import kh.edu.istad.platform.order.domain.exception.OrderDomainException;
-import kh.edu.istad.platform.order.domain.port.out.OrderRepository;
-import kh.edu.istad.platform.order.domain.port.out.message.OrderEventPublisher;
+import kh.edu.istad.platform.order.domain.port.output.repository.OrderRepository;
+import kh.edu.istad.platform.order.domain.port.output.message.OrderEventPublisher;
 import kh.edu.istad.platform.order.domain.service.OrderDomainService;
 import kh.edu.istad.platform.order.domain.valueobject.OrderItemId;
 import kh.edu.istad.platform.order.domain.valueobject.StreetAddress;
@@ -33,10 +33,19 @@ public class InitialOrderUseCase {
     private final OrderDomainService orderDomainService;
     private final OrderRepository orderRepository;
     private final OrderEventPublisher orderEventPublisher;
+    private final ValidateOrderPriceUseCase validateOrderPriceUseCase;
 
-    public Mono<InitialOrderResult> execute(InitialOrderCommand command) {
-        return Mono.defer(() -> {
-            log.info("Initiating order: {}", command);
+    public Mono<InitialOrderResult> executeForCustomer(InitialOrderCommand command, UUID customerId) {
+        if (customerId == null || (command.customerId() != null && !customerId.equals(command.customerId()))) {
+            return Mono.empty();
+        }
+        return execute(new InitialOrderCommand(customerId, command.businessId(), command.price(),
+                command.deliveryAddress(), command.items()));
+    }
+
+    Mono<InitialOrderResult> execute(InitialOrderCommand command) {
+        return validateOrderPriceUseCase.execute(command)
+                .then(Mono.defer(() -> {
 
             if (command == null) {
                 return Mono.error(new OrderDomainException("InitialOrderCommand must not be null"));
@@ -78,6 +87,7 @@ public class InitialOrderUseCase {
                     .businessId(new BusinessId(command.businessId()))
                     .deliveryAddress(deliveryAddress)
                     .price(new Money(command.price().setScale(2, RoundingMode.HALF_EVEN)))
+                    .currency("USD")
                     .items(items)
                     .build();
 
@@ -96,6 +106,6 @@ public class InitialOrderUseCase {
                             .thenReturn(savedOrder)
                     )
                     .map(savedOrder -> InitialOrderResult.from(savedOrder, "Order initiated successfully"));
-        });
+        }));
     }
 }

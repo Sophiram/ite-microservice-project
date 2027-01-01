@@ -1,5 +1,6 @@
 rootProject.name = 'istad-ite-project'
 includeBuild 'istad-common'
+includeBuild 'istad-common-bom'
 includeBuild 'microservices'
 includeBuild 'build-logic'
-
+includeBuild 'istad-common-kafka'

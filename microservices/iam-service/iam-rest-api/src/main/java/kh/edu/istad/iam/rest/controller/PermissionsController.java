@@ -96,7 +96,7 @@ public class PermissionsController {
     @PostMapping("/{uuid}/deactivate")
     @PreAuthorize("hasAuthority('permission:update')")
     public ResponseEntity<Void> deactivate(@PathVariable UUID uuid) {
-        deletePermissionUseCase.execute(uuid);
+        deactivatePermissionUseCase.execute(uuid);
         return ResponseEntity.noContent().build();
     }
 }

@@ -9,6 +9,7 @@ dependencyManagement {
     }
 }
 dependencies {
+    implementation libs.istad.common.swagger
     implementation(libs.product.service.persistence)
     implementation(libs.product.service.grpc)
     implementation(libs.product.service.restapi)

@@ -11,5 +11,5 @@ public interface UserSessionPort {
     }
 
     void terminateSession(String sessionId);
-    void terminateAllOtherSessions();
+    void terminateAllOtherSessions(String currentSessionId);
 }

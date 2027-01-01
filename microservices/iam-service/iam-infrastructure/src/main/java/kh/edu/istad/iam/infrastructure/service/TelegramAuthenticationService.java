@@ -11,6 +11,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -93,9 +95,10 @@ public class TelegramAuthenticationService {
                     Provider.TELEGRAM, subject, username, null, false, displayName, photoUrl, data);
             AuthUserResult user = federatedUsers.execute(command);
 
-            List<SimpleGrantedAuthority> authorities = new ArrayList<>(
+            List<GrantedAuthority> authorities = new ArrayList<>(
                     user.authorities().stream().map(SimpleGrantedAuthority::new).toList());
             authorities.add(new SimpleGrantedAuthority("OAUTH2_USER"));
+            authorities.add(FactorGrantedAuthority.fromFactor("TELEGRAM"));
             Authentication authentication = new UsernamePasswordAuthenticationToken(
                     user.uuid().toString(), null, authorities);
 

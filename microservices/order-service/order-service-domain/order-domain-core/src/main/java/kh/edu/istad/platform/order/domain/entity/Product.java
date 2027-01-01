@@ -25,6 +25,10 @@ public class Product extends BaseEntity<ProductId> {
         this.price = price;
     }
 
+    public static Builder builder() {
+        return new Builder();
+    }
+
     public void setName(String name) {
         this.name = name;
     }
@@ -71,6 +75,8 @@ public class Product extends BaseEntity<ProductId> {
         public Product build() {
             return new Product(this);
         }
+
+
     }
 }
 

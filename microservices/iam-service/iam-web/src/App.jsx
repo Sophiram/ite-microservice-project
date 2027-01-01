@@ -5,6 +5,7 @@ import AccountPage from './pages/AccountPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import AccountSuspendedPage from './pages/AccountSuspendedPage';
+import ConsentPage from './pages/ConsentPage';
 
 function AppContent() {
   const [currentPortal, setCurrentPortal] = useState(() => {
@@ -21,6 +22,9 @@ function AppContent() {
   }
   if (pathname === '/account-suspended' || pathname === '/account-status') {
     return <AccountSuspendedPage />;
+  }
+  if (pathname === '/oauth2/consent') {
+    return <ConsentPage />;
   }
 
   return (

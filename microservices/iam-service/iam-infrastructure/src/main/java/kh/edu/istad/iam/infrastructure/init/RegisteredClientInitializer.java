@@ -17,6 +17,13 @@ import org.springframework.security.oauth2.server.authorization.settings.TokenSe
 
 @Configuration(proxyBeanMethods = false)
 public class RegisteredClientInitializer implements ApplicationRunner {
+    private static final String STOREFRONT_CLIENT_ID = "ecommerce-storefront";
+    private static final String STOREFRONT_REDIRECT_URI = "http://localhost:3000/api/auth/callback";
+    private static final String STOREFRONT_LOGOUT_URI = "http://localhost:3000/";
+
+    @Value("${iam.swagger-local.enabled:false}")
+    private boolean swaggerLocal;
+
     private final RegisteredClientRepository clients;
     private final PasswordEncoder passwordEncoder;
     private final String dcrClientId;
@@ -40,9 +47,51 @@ public class RegisteredClientInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
+        if (swaggerLocal && clients.findByClientId("swagger-local") == null) {
+            clients.save(RegisteredClient.withId(UUID.randomUUID().toString())
+                    .clientId("swagger-local").clientName("Local Gateway Swagger UI")
+                    .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+                    .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                    .redirectUri("http://localhost:9999/webjars/swagger-ui/oauth2-redirect.html")
+                    .scope(OidcScopes.OPENID).scope(OidcScopes.PROFILE)
+                    .scope("customer.read").scope("orders.read")
+                    .clientSettings(ClientSettings.builder().requireProofKey(true)
+                            .requireAuthorizationConsent(true).build())
+                    .build());
+        }
+        seedStorefrontClient();
         seedBrowserClient();
         seedFrontBffClient();
         if (dcrClientSecret != null && !dcrClientSecret.isBlank()) seedDcrClient();
+    }
+
+    private void seedStorefrontClient() {
+        if (clients.findByClientId(STOREFRONT_CLIENT_ID) != null) return;
+
+        RegisteredClient storefront = RegisteredClient.withId(UUID.randomUUID().toString())
+                .clientId(STOREFRONT_CLIENT_ID)
+                .clientName("Local E-commerce Storefront")
+                .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .authorizationGrantType(AuthorizationGrantType.REFRESH_TOKEN)
+                .redirectUri(STOREFRONT_REDIRECT_URI)
+                .postLogoutRedirectUri(STOREFRONT_LOGOUT_URI)
+                .scope(OidcScopes.OPENID)
+                .scope(OidcScopes.PROFILE)
+                .scope(OidcScopes.EMAIL)
+                .scope("customer.read")
+                .scope("orders.read")
+                .clientSettings(ClientSettings.builder()
+                        .requireProofKey(true)
+                        .requireAuthorizationConsent(true)
+                        .build())
+                .tokenSettings(TokenSettings.builder()
+                        .accessTokenTimeToLive(Duration.ofMinutes(15))
+                        .refreshTokenTimeToLive(Duration.ofDays(7))
+                        .reuseRefreshTokens(false)
+                        .build())
+                .build();
+        clients.save(storefront);
     }
 
     private void seedFrontBffClient() {

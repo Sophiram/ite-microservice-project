@@ -13,12 +13,13 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
+import java.security.SecureRandom;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class EmailVerificationService implements EmailVerificationPort {
+    private static final SecureRandom RANDOM = new SecureRandom();
     private static final Logger log = LoggerFactory.getLogger(EmailVerificationService.class);
 
     private final Optional<JavaMailSender> mailSender;
@@ -47,19 +48,13 @@ public class EmailVerificationService implements EmailVerificationPort {
     }
 
     public Map<String, Object> sendVerification(String recipientEmail, String username) {
-        String otp = String.format("%06d", new Random().nextInt(1_000_000));
+        String otp = String.format("%06d", RANDOM.nextInt(1_000_000));
         String token = UUID.randomUUID().toString();
         Instant expiresAt = Instant.now().plusSeconds(900); // 15 minutes TTL
 
         tokenStore.put(recipientEmail.toLowerCase(), new VerificationEntry(recipientEmail, otp, token, expiresAt));
         tokenStore.put(token, new VerificationEntry(recipientEmail, otp, token, expiresAt));
 
-        log.info("=================================================================");
-        log.info("[JavaMailSender] Generated Email Verification for: {}", recipientEmail);
-        log.info("[JavaMailSender] Verification 6-Digit OTP: {}", otp);
-        log.info("[JavaMailSender] Verification Token: {}", token);
-        log.info("[JavaMailSender] Verification Link: http://localhost:9000/verify-email?token={}", token);
-        log.info("=================================================================");
 
         boolean sentViaSmtp = false;
         if (mailSender.isPresent()) {
@@ -101,9 +96,8 @@ public class EmailVerificationService implements EmailVerificationPort {
                 helper.setText(html, true);
                 sender.send(message);
                 sentViaSmtp = true;
-                log.info("[JavaMailSender] Verification email dispatched to SMTP server successfully for {}", recipientEmail);
             } catch (Exception ex) {
-                log.warn("[JavaMailSender] Could not dispatch via SMTP ({}), token logged to console for development verification.", ex.getMessage());
+                log.warn("Verification email delivery failed");
             }
         }
 

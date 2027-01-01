@@ -21,6 +21,7 @@ public class OrderEntity {
     private String failureMessages;
     private String orderStatus;
     private BigDecimal price;
+    private String currency;
     private UUID trackingId;
     private UUID orderAddressId;
 }

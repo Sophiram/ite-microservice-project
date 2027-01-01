@@ -1,0 +1,5 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(pay);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(pay) source(none);
+@source "./StripeCheckout.tsx";
+@source "./StripeModes.tsx";

@@ -49,19 +49,46 @@ import org.springframework.security.oauth2.server.authorization.oidc.authenticat
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
+import org.springframework.web.cors.CorsUtils;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration(proxyBeanMethods = false)
 public class AuthorizationServerConfig {
+    @Value("${iam.swagger-local.enabled:false}")
+    private boolean swaggerLocal;
+
     @Bean
     @Order(1)
-    SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain authorizationServerSecurityFilterChain(HttpSecurity http, RequestCache requestCache)
+            throws Exception {
         OAuth2AuthorizationServerConfigurer authorizationServer = new OAuth2AuthorizationServerConfigurer();
-        http.securityMatcher(authorizationServer.getEndpointsMatcher())
+        RequestMatcher endpoints = authorizationServer.getEndpointsMatcher();
+        if (swaggerLocal) {
+            // The authorization server matches POST only. Send the corresponding
+            // browser preflight through this same chain's CORS filter.
+            endpoints = new OrRequestMatcher(endpoints, request ->
+                    CorsUtils.isPreFlightRequest(request) && "/oauth2/token".equals(request.getServletPath()));
+            var cors = new CorsConfiguration();
+            cors.addAllowedOrigin("http://localhost:9999");
+            cors.addAllowedMethod("POST");
+            // Echo requested headers only for the local Swagger origin and token POST.
+            cors.addAllowedHeader("*");
+            var source = new UrlBasedCorsConfigurationSource();
+            source.registerCorsConfiguration("/oauth2/token", cors);
+            http.cors(config -> config.configurationSource(source));
+        }
+        http.securityMatcher(endpoints)
                 .with(authorizationServer, server -> server
                         .authorizationEndpoint(endpoint -> endpoint.consentPage("/oauth2/consent"))
                         .oidc(oidc -> oidc.clientRegistrationEndpoint(endpoint ->
                                 endpoint.authenticationProviders(AuthorizationServerConfig::configureDcrValidators))))
+                .requestCache(cache -> cache.requestCache(requestCache))
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(Customizer.withDefaults()))
                 .exceptionHandling(exceptions -> exceptions.defaultAuthenticationEntryPointFor(
@@ -76,13 +103,11 @@ public class AuthorizationServerConfig {
             org.springframework.security.oauth2.client.registration.ClientRegistrationRepository clientRegistrationRepository,
             OAuth2UserService<OAuth2UserRequest, OAuth2User> oauthUserService,
             OAuth2UserService<OidcUserRequest, OidcUser> oidcUserService,
+            RequestCache requestCache,
             @Value("${TELEGRAM_ORIGIN:}") String telegramOrigin) throws Exception {
         TelegramOAuth2AuthorizationRequestResolver resolver =
                 new TelegramOAuth2AuthorizationRequestResolver(clientRegistrationRepository, telegramOrigin);
 
-        org.springframework.security.web.savedrequest.HttpSessionRequestCache requestCache =
-                new org.springframework.security.web.savedrequest.HttpSessionRequestCache();
-        requestCache.setRequestMatcher(request -> !request.getRequestURI().startsWith("/error"));
         http.requestCache(cache -> cache.requestCache(requestCache));
 
         http.csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/logout", "/oauth2/**", "/connect/register", "/login", "/register"));
@@ -111,7 +136,6 @@ public class AuthorizationServerConfig {
                         .permitAll())
                 .oauth2Login(oauth -> oauth
                         .loginPage("/login")
-                        .defaultSuccessUrl("/", true)
                         .failureHandler((request, response, exception) -> {
                             String reason = "account_disabled";
                             if (exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauthEx) {
@@ -127,6 +151,14 @@ public class AuthorizationServerConfig {
                                 .userService(oauthUserService)
                                 .oidcUserService(oidcUserService)));
         return http.build();
+    }
+
+    @Bean
+    RequestCache authorizationRequestCache() {
+        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+        requestCache.setRequestMatcher(request ->
+                "GET".equals(request.getMethod()) && "/oauth2/authorize".equals(request.getRequestURI()));
+        return requestCache;
     }
 
     @Bean

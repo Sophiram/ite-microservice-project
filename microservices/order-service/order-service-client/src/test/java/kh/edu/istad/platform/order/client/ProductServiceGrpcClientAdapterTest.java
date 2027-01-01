@@ -20,8 +20,8 @@ import build.buf.gen.istad.product.v1.ReleaseStockResponse;
 import build.buf.gen.istad.product.v1.ReserveStockRequest;
 import build.buf.gen.istad.product.v1.ReserveStockResponse;
 import kh.edu.istad.platform.order.client.adapter.ProductServiceGrpcClientAdapter;
-import kh.edu.istad.platform.order.domain.dto.ProductInfo;
-import kh.edu.istad.platform.order.domain.dto.StockReservationItem;
+import kh.edu.istad.platform.order.domain.query.dto.ProductResult;
+import kh.edu.istad.platform.order.domain.query.dto.StockReservationItem;
 import kh.edu.istad.platform.order.domain.exception.OrderDomainException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -64,7 +64,7 @@ class ProductServiceGrpcClientAdapterTest {
             }
         });
 
-        List<ProductInfo> products = client.batchGetProducts(List.of()).block(Duration.ofSeconds(2));
+        List<ProductResult> products = client.batchGetProducts(List.of()).block(Duration.ofSeconds(2));
 
         assertEquals(expectedId, products.getFirst().id().value());
         assertEquals("12.50", products.getFirst().unitPrice().amount().toPlainString());

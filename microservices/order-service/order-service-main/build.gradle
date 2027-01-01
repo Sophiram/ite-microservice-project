@@ -1,7 +1,7 @@
 plugins {
 //    id 'spring-boot-common-conventions'
 //    id 'spring-cloud-common-conventions'
-    alias(libs.plugins.spring.boot.common.conventions)
+//    alias(libs.plugins.spring.boot.common.conventions)
     alias(libs.plugins.spring.cloud.common.conventions)
 }
 
@@ -13,6 +13,13 @@ dependencies {
     implementation libs.order.domain.core
     implementation libs.order.service.client
     implementation libs.order.service.message
+    implementation 'kh.edu.istad:order-service-messaging'
+    implementation 'kh.edu.istad:order-service-restapi'
+
+
+
+    implementation 'org.springframework.boot:spring-boot-starter-kafka'
+
 
     implementation 'org.springdoc:springdoc-openapi-starter-webflux-api:3.2.0'
 
@@ -22,6 +29,9 @@ dependencies {
     implementation 'org.springframework.kafka:spring-kafka'
 //    implementation 'org.apache.kafka:kafka-streams' // optional - only needed when using kafka-streams
     testImplementation 'org.springframework.kafka:spring-kafka-test'
+    testImplementation libs.testcontainers.postgresql
+    testImplementation libs.testcontainers.junit.jupiter
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     implementation 'org.liquibase:liquibase-core'
     implementation 'org.springframework.boot:spring-boot-starter-liquibase'

@@ -18,6 +18,7 @@ public class CustomerDocument {
 
     @Id
     private String id;
+    private String iamUserId;
     private String username;
     private String familyName;
     private String givenName;

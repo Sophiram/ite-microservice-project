@@ -4,6 +4,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import kh.edu.istad.iam.application.result.ClientMetadataResult;
 import lombok.Builder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -26,6 +27,23 @@ public record ClientResponse(
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("MMM d, yyyy").withZone(ZoneId.systemDefault());
 
+    public static ClientResponse from(ClientMetadataResult client) {
+        return new ClientResponse(client.id(), client.clientId(), client.name(),
+                client.publicClient() ? "Public" : "Confidential",
+                client.grantTypes().stream().map(ClientResponse::grantLabel).toList(),
+                client.redirectUris(), client.signoutUris(), client.scopes(), client.consent(),
+                client.issuedAt() == null ? "Recently" : FORMATTER.format(client.issuedAt()), null);
+    }
+
+    private static String grantLabel(String grant) {
+        return switch (grant) {
+            case "authorization_code" -> "Authorization code";
+            case "refresh_token" -> "Refresh token";
+            case "client_credentials" -> "Client credentials";
+            default -> grant;
+        };
+    }
+
     public static ClientResponse from(RegisteredClient client, String rawSecret) {
         boolean isPublic = client.getClientAuthenticationMethods().contains(ClientAuthenticationMethod.NONE);
         String type = isPublic ? "Public" : "Confidential";
@@ -33,15 +51,7 @@ public record ClientResponse(
         List<String> grants = new ArrayList<>();
         if (client.getAuthorizationGrantTypes() != null) {
             for (AuthorizationGrantType gt : client.getAuthorizationGrantTypes()) {
-                if (AuthorizationGrantType.AUTHORIZATION_CODE.equals(gt)) {
-                    grants.add("Authorization code");
-                } else if (AuthorizationGrantType.REFRESH_TOKEN.equals(gt)) {
-                    grants.add("Refresh token");
-                } else if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(gt)) {
-                    grants.add("Client credentials");
-                } else {
-                    grants.add(gt.getValue());
-                }
+                grants.add(grantLabel(gt.getValue()));
             }
         }
 

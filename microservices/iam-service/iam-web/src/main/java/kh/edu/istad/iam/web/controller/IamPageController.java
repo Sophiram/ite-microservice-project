@@ -1,9 +1,14 @@
 package kh.edu.istad.iam.web.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import kh.edu.istad.iam.infrastructure.service.UserSessionService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import kh.edu.istad.iam.application.result.UserSessionResult;
 import kh.edu.istad.iam.application.usecase.user.GetUserSessionsUseCase;
@@ -20,6 +25,10 @@ import kh.edu.istad.iam.web.dto.RegisterForm;
 import kh.edu.istad.iam.web.dto.SessionResponse;
 import kh.edu.istad.iam.web.dto.VerifyEmailRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
@@ -54,8 +63,9 @@ public class IamPageController {
     private final TelegramAuthenticationService telegramAuthenticationService;
 
     @GetMapping("/login")
-    public String login() {
-        return "forward:/index.html";
+    @ResponseBody
+    public ResponseEntity<String> login() {
+        return spaShell("Sign in · ISTAD IAM", "Sign in");
     }
 
     @GetMapping("/account-suspended")
@@ -64,8 +74,9 @@ public class IamPageController {
     }
 
     @GetMapping(value = "/login", params = "error")
-    public String loginError() {
-        return "forward:/index.html";
+    @ResponseBody
+    public ResponseEntity<String> loginError() {
+        return spaShell("Sign in · ISTAD IAM", "Sign in");
     }
 
     @GetMapping("/logout")
@@ -88,8 +99,9 @@ public class IamPageController {
     }
 
     @GetMapping(value = "/login", params = "logout")
-    public String loginLogout() {
-        return "forward:/index.html";
+    @ResponseBody
+    public ResponseEntity<String> loginLogout() {
+        return spaShell("Sign in · ISTAD IAM", "Sign in");
     }
 
     @RequestMapping(value = "/login/telegram", method = {RequestMethod.GET, RequestMethod.POST})
@@ -141,16 +153,23 @@ public class IamPageController {
     }
 
     @GetMapping("/oauth2/consent")
-    public String consentPage() {
-        return "forward:/index.html";
+    @ResponseBody
+    public ResponseEntity<String> consentPage() {
+        return spaShell("Application access · ISTAD IAM", "Application access");
+    }
+
+    @PostMapping("/profile/password")
+    @ResponseBody
+    public ResponseEntity<String> changeProfilePassword() {
+        return spaShell("Account security · ISTAD IAM", "Change password");
     }
 
     @GetMapping(value = "/api/me/sessions", produces = "application/json")
     @ResponseBody
     public List<SessionResponse> getActiveSessions(HttpServletRequest request) {
-        String clientIp = resolveClientIp(request);
+        String clientIp = UserSessionService.resolveClientIp(request);
         String userAgent = request.getHeader("User-Agent");
-        String sessionId = request.getSession(true).getId();
+        String sessionId = sessionReference(request);
         List<UserSessionResult> results = getUserSessionsUseCase.execute(clientIp, userAgent, sessionId);
         return results.stream().map(SessionResponse::from).toList();
     }
@@ -164,8 +183,8 @@ public class IamPageController {
 
     @DeleteMapping(value = "/api/me/sessions", produces = "application/json")
     @ResponseBody
-    public ActionResponse terminateAllOtherSessions() {
-        terminateUserSessionUseCase.execute(null);
+    public ActionResponse terminateAllOtherSessions(HttpServletRequest request) {
+        terminateUserSessionUseCase.terminateOthers(sessionReference(request));
         return ActionResponse.ok("All other sessions terminated");
     }
 
@@ -203,6 +222,17 @@ public class IamPageController {
         return "redirect:/login?error=true";
     }
 
+    private String sessionReference(HttpServletRequest request) {
+        var session = request.getSession(true);
+        String key = UserSessionResult.class.getName();
+        synchronized (session) {
+            if (session.getAttribute(key) instanceof String reference) return reference;
+            String reference = "sess-" + UUID.randomUUID();
+            session.setAttribute(key, reference);
+            return reference;
+        }
+    }
+
     private UUID userUuid(Authentication authentication) {
         if (authentication == null) {
             throw new IllegalArgumentException("No authentication principal found");
@@ -228,19 +258,36 @@ public class IamPageController {
         }
     }
 
-    private static String resolveClientIp(HttpServletRequest request) {
-        if (request == null) return "127.0.0.1";
-        String clientIp = request.getHeader("X-Forwarded-For");
-        if (clientIp == null || clientIp.isBlank()) clientIp = request.getHeader("X-Real-IP");
-        if (clientIp == null || clientIp.isBlank()) clientIp = request.getRemoteAddr();
-        if (clientIp != null && clientIp.contains(",")) clientIp = clientIp.split(",")[0].trim();
-        if (clientIp == null || clientIp.equals("0:0:0:0:0:0:0:1")) clientIp = "127.0.0.1";
-        return clientIp;
-    }
-
     private static void addDefault(Model model, String name, Object value) {
         if (!model.containsAttribute(name)) {
             model.addAttribute(name, value);
         }
+    }
+
+    private ResponseEntity<String> spaShell(String title, String noscriptHint) {
+        String html = loadSpaIndexHtml();
+        String lang = LocaleContextHolder.getLocale().getLanguage();
+        if (!"km".equalsIgnoreCase(lang)) {
+            lang = "en";
+        }
+        html = html.replaceFirst("<html lang=\"[^\"]*\"", "<html lang=\"" + lang + "\"");
+        html = html.replaceFirst("<title>.*?</title>", "<title>" + title + "</title>");
+        html = html.replace("<div id=\"root\"></div>",
+                "<div id=\"root\"><noscript><p>" + noscriptHint + "</p></noscript></div>");
+        return ResponseEntity.ok()
+                .contentType(MediaType.TEXT_HTML)
+                .body(html);
+    }
+
+    private static String loadSpaIndexHtml() {
+        ClassPathResource resource = new ClassPathResource("static/index.html");
+        if (resource.exists()) {
+            try (InputStream in = resource.getInputStream()) {
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (IOException ignored) {
+            }
+        }
+        return "<!doctype html><html lang=\"en\"><head><meta charset=\"UTF-8\" /><title>ISTAD IAM</title></head>"
+                + "<body><div id=\"root\"></div></body></html>";
     }
 }

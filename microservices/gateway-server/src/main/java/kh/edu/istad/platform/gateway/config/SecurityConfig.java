@@ -24,7 +24,19 @@ public class SecurityConfig {
     public SecurityWebFilterChain gatewayFilterChain(ServerHttpSecurity http){
         return http
                 .authorizeExchange(exchange -> exchange
-                        .pathMatchers("/actuator/health/**").permitAll()
+                        .pathMatchers(
+                                "/actuator/health/**",
+                                "/scalar/**",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/customer-service/v3/api-docs",
+                                "/order-service/v3/api-docs",
+                                "/business-service/v3/api-docs",
+                                "/product-service/v3/api-docs",
+                                "/product-service/v3/api-docs/**",
+                                "/webjars/**"
+                        ).permitAll()
                         .anyExchange().authenticated()
                 )
                 .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)

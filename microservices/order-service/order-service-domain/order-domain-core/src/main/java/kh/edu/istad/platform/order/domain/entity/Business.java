@@ -31,6 +31,9 @@ public class Business extends AggregateRoot<BusinessId> {
         products = builder.products;
         active = builder.active;
     }
+    public static Builder builder() {
+        return new Builder();
+    }
 
 
     public static final class Builder {

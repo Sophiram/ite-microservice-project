@@ -1,11 +1,7 @@
 package kh.edu.istad.iam.rest.controller;
 
-import java.time.Instant;
 import java.util.Map;
-import kh.edu.istad.iam.persistence.entity.AccountDeactivationEntity;
-import kh.edu.istad.iam.persistence.entity.AuditLogEntity;
-import kh.edu.istad.iam.persistence.repository.JpaAccountDeactivationRepository;
-import kh.edu.istad.iam.persistence.repository.JpaAuditLogRepository;
+import kh.edu.istad.iam.application.usecase.user.RequestAccountDeactivationUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,8 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class AccountDeactivationController {
 
-    private final JpaAccountDeactivationRepository deactivationRepository;
-    private final JpaAuditLogRepository auditLogRepository;
+    private final RequestAccountDeactivationUseCase deactivation;
 
     @PostMapping("/deactivate")
     @PreAuthorize("isAuthenticated()")
@@ -31,24 +26,11 @@ public class AccountDeactivationController {
         String username = authentication != null ? authentication.getName() : "user";
         String reason = body != null ? body.getOrDefault("reason", "User requested deactivation") : "User requested";
 
-        AccountDeactivationEntity entity = new AccountDeactivationEntity();
-        entity.setUsername(username);
-        entity.setReason(reason);
-        entity.setRequestedAt(Instant.now());
-        deactivationRepository.save(entity);
-
-        AuditLogEntity audit = new AuditLogEntity();
-        audit.setAction("DEACTIVATION_REQUESTED");
-        audit.setActor(username);
-        audit.setTarget(username);
-        audit.setDetails("Account deactivation requested: " + reason);
-        audit.setCreatedAt(Instant.now());
-        auditLogRepository.save(audit);
-
+        var result = deactivation.execute(username, reason);
         return ResponseEntity.ok(Map.of(
-                "status", "DEACTIVATION_REQUESTED",
-                "username", username,
-                "requestedAt", entity.getRequestedAt().toString()
+                "status", result.status(),
+                "username", result.username(),
+                "requestedAt", result.requestedAt().toString()
         ));
     }
 }

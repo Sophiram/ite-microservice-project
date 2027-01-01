@@ -3,7 +3,7 @@ package kh.edu.istad.iam.rest.controller;
 import jakarta.validation.Valid;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
+import kh.edu.istad.iam.application.usecase.QueryClientMetadataUseCase;
 import java.util.List;
 import java.util.UUID;
 import kh.edu.istad.iam.rest.dto.request.CreateClientRequest;
@@ -37,43 +37,25 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/clients")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('role:*') or isAuthenticated()")
+//@PreAuthorize("hasRole('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('role:*') or isAuthenticated()")
+@PreAuthorize("hasRole('ADMIN')")
 public class ClientsController {
 
+    private final QueryClientMetadataUseCase queryClients;
     private final RegisteredClientRepository clients;
     private final JdbcOperations jdbc;
     private final PasswordEncoder passwordEncoder;
 
     @GetMapping
     public ResponseEntity<List<ClientResponse>> listClients() {
-        List<String> ids = jdbc.queryForList(
-                "SELECT id FROM oauth2_registered_client ORDER BY client_id_issued_at DESC",
-                String.class
-        );
-        List<ClientResponse> results = new ArrayList<>();
-        for (String id : ids) {
-            try {
-                RegisteredClient client = clients.findById(id);
-                if (client != null) {
-                    results.add(ClientResponse.from(client));
-                }
-            } catch (Exception e) {
-                log.warn("Failed to load registered client id={}: {}", id, e.getMessage());
-            }
-        }
-        return ResponseEntity.ok(results);
+        return ResponseEntity.ok(queryClients.list().stream().map(ClientResponse::from).toList());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<ClientResponse> getClient(@PathVariable String id) {
-        RegisteredClient client = clients.findById(id);
-        if (client == null) {
-            client = clients.findByClientId(id);
-        }
-        if (client == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found: " + id);
-        }
-        return ResponseEntity.ok(ClientResponse.from(client));
+        return ResponseEntity.ok(queryClients.find(id)
+                .map(ClientResponse::from)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client not found: " + id)));
     }
 
     @PostMapping

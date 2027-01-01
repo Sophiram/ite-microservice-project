@@ -15,6 +15,7 @@ public class Order extends AggregateRoot<OrderId> {
     private final BusinessId businessId;
     private final StreetAddress deliveryAddress;
     private final Money price;  // OrderPrice = Total Price
+    private final String currency;
     private final List<OrderItem> items;
 
     private TrackingId trackingId;
@@ -22,6 +23,9 @@ public class Order extends AggregateRoot<OrderId> {
     private List<String> failureMessages;
     private Long version;
 
+    public static Builder builder() {
+        return new Builder();
+    }
 
     // --- start domain logic
 
@@ -107,11 +111,12 @@ public class Order extends AggregateRoot<OrderId> {
     // -- end domain logic
 
 
-    public Order(BusinessId businessId, CustomerId customerId, StreetAddress deliveryAddress, Money price, List<OrderItem> items, List<String> failureMessages, OrderStatus orderStatus, TrackingId trackingId, Long version) {
+    public Order(BusinessId businessId, CustomerId customerId, StreetAddress deliveryAddress, Money price, List<OrderItem> items, List<String> failureMessages, OrderStatus orderStatus, TrackingId trackingId, Long version,String currency) {
         this.businessId = businessId;
         this.customerId = customerId;
         this.deliveryAddress = deliveryAddress;
         this.price = price;
+        this.currency = currency;
         this.items = items;
         this.failureMessages = failureMessages;
         this.orderStatus = orderStatus;
@@ -162,6 +167,9 @@ public class Order extends AggregateRoot<OrderId> {
     public Money getPrice() {
         return price;
     }
+    public String getCurrency() {
+        return currency;
+    }
 
     public TrackingId getTrackingId() {
         return trackingId;
@@ -180,6 +188,7 @@ public class Order extends AggregateRoot<OrderId> {
         items = builder.items;
         orderStatus = builder.orderStatus;
         price = builder.price;
+        currency = builder.currency;
         trackingId = builder.trackingId;
         version = builder.version;
     }
@@ -194,6 +203,7 @@ public class Order extends AggregateRoot<OrderId> {
         private List<OrderItem> items;
         private OrderStatus orderStatus;
         private Money price;
+        private String currency;
         private TrackingId trackingId;
         private Long version;
 
@@ -241,6 +251,10 @@ public class Order extends AggregateRoot<OrderId> {
 
         public Builder price(Money val) {
             price = val;
+            return this;
+        }
+        public Builder currency(String val) {
+            currency = val;
             return this;
         }
 

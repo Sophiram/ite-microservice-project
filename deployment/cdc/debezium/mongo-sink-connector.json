@@ -1,0 +1,33 @@
+{
+  "name": "mongo-sink-connector",
+  "config": {
+    "connector.class": "com.mongodb.kafka.connect.MongoSinkConnector",
+    "tasks.max": "1",
+
+    "topics": "pgserver.public.users,pgserver.public.orders,pgserver.public.products",
+
+    "connection.uri": "mongodb://mongod:mongod@cdc-mongodb:27017/?authSource=admin",
+    "database": "ecommerce_cdc",
+
+    "mongo.errors.tolerance": "all",
+    "mongo.errors.log.enable": "true",
+
+    "max.batch.size": "10000",
+    "consumer.override.max.poll.records": "10000",
+
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.drop.tombstones": "false",
+    "transforms.unwrap.delete.handling.mode": "rewrite",
+    "transforms.unwrap.add.fields": "op,ts_ms,source.table",
+
+    "document.id.strategy": "com.mongodb.kafka.connect.sink.processor.id.strategy.FullKeyStrategy",
+    "writemodel.strategy": "com.mongodb.kafka.connect.sink.writemodel.strategy.ReplaceOneBusinessKeyStrategy",
+
+    "post.processor.chain": "com.mongodb.kafka.connect.sink.processor.DocumentIdAdder",
+
+    "topic.override.pgserver.public.users.collection": "users",
+    "topic.override.pgserver.public.orders.collection": "orders",
+    "topic.override.pgserver.public.products.collection": "products"
+  }
+}

@@ -63,3 +63,15 @@
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.7);
 }
+
+:root:not(.dark) .market-login {
+  background: radial-gradient(ellipse at 50% 0, #dceaff, transparent 65%), #f7faff;
+  color: #102446;
+}
+.market-login form button[type=submit] {
+  background: #2054ce;
+  border-radius: 12px;
+  min-height: 46px;
+}
+.market-login form button[type=submit]:hover { background: #143ea2; }
+.market-login :focus-visible { outline: 3px solid #659bff; outline-offset: 3px; }

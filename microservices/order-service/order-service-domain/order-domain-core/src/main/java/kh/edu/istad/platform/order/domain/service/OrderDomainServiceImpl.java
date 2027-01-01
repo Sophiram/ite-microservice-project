@@ -1,5 +1,6 @@
 package kh.edu.istad.platform.order.domain.service;
 
+import kh.edu.istad.platform.order.domain.entity.Business;
 import kh.edu.istad.platform.order.domain.entity.Order;
 import kh.edu.istad.platform.order.domain.event.OrderCreatedEvent;
 
@@ -11,6 +12,11 @@ public class OrderDomainServiceImpl implements OrderDomainService{
     public OrderCreatedEvent initiateOrder(Order order) {
         order.initializeOrder();
         return new OrderCreatedEvent(order, ZonedDateTime.now(ZoneId.of("UTC")));
+    }
+
+    @Override
+    public OrderCreatedEvent validateAndInitiateOrder(Order order, Business business) {
+        return null;
     }
 
 }

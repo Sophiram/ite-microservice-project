@@ -880,261 +880,584 @@
       ]
     },
     {
-      "name": "4. Order Service & Gateway Server",
+      "name": "4. Gateway - authenticated shopper",
+      "description": "Use a local IAM user access token with customer.read and orders.read. Use a disposable stack only. Run writes individually. Use matching productId, businessId and unitPrice from the catalogue.",
       "item": [
         {
-          "name": "4.1 Order Service - Consul Config",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Swagger configuration",
           "request": {
             "method": "GET",
-            "header": [],
             "url": {
-              "raw": "{{order_service_url}}/consul/config",
-              "host": [
-                "{{order_service_url}}"
-              ],
-              "path": [
-                "consul",
-                "config"
-              ]
-            }
-          }
-        },
-        {
-          "name": "4.2 Order Service - Customer Integration",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "var data = pm.response.json();",
-                  "pm.test(\"Customer array returned via Order Service Client\", function () {",
-                  "    pm.expect(data).to.be.an('array');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{order_service_url}}/customers",
-              "host": [
-                "{{order_service_url}}"
-              ],
-              "path": [
-                "customers"
-              ]
-            }
-          }
-        },
-        {
-          "name": "4.3 Gateway Server - Health Check",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "var data = pm.response.json();",
-                  "pm.test(\"Gateway status is UP\", function () {",
-                  "    pm.expect(data.status).to.eql(\"UP\");",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{gateway_url}}/actuator/health",
+              "raw": "{{gateway_url}}/v3/api-docs/swagger-config",
               "host": [
                 "{{gateway_url}}"
               ],
               "path": [
-                "actuator",
-                "health"
+                "v3",
+                "api-docs",
+                "swagger-config"
               ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
             }
-          }
-        },
-        {
-          "name": "4.4 Gateway Server - View Routes",
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "product OpenAPI",
           "request": {
             "method": "GET",
-            "header": [],
             "url": {
-              "raw": "{{gateway_url}}/actuator/gateway/routes",
+              "raw": "{{gateway_url}}/product-service/v3/api-docs",
               "host": [
                 "{{gateway_url}}"
               ],
               "path": [
-                "actuator",
-                "gateway",
-                "routes"
+                "product-service",
+                "v3",
+                "api-docs"
               ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
             }
-          }
-        },
-        {
-          "name": "4.5 Gateway Server - Route to Order Service (/my-order/customers)",
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});"
-                ],
-                "type": "text/javascript"
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "customer OpenAPI",
           "request": {
             "method": "GET",
-            "header": [],
             "url": {
-              "raw": "{{gateway_url}}/my-order/customers",
+              "raw": "{{gateway_url}}/customer-service/v3/api-docs",
               "host": [
                 "{{gateway_url}}"
               ],
               "path": [
-                "my-order",
-                "customers"
+                "customer-service",
+                "v3",
+                "api-docs"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "order OpenAPI",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/order-service/v3/api-docs",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "order-service",
+                "v3",
+                "api-docs"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Business demo",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/business-service/api/demo",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "business-service",
+                "api",
+                "demo"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My customer profile",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/customer-service/api/customers/me",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "customer-service",
+                "api",
+                "customers",
+                "me"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Browse catalogue",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/product-service/api/products",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "product-service",
+                "api",
+                "products"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/product-service/api/products/{{productId}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "product-service",
+                "api",
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My orders",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/order-service/api/orders",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "order-service",
+                "api",
+                "orders"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My order",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/order-service/api/orders/{{orderId}}",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "order-service",
+                "api",
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Order details",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{gateway_url}}/order-service/api/orders/{{orderId}}/details",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "order-service",
+                "api",
+                "orders",
+                "{{orderId}}",
+                "details"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create test order - quantity one",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{gateway_url}}/order-service/api/orders",
+              "host": [
+                "{{gateway_url}}"
+              ],
+              "path": [
+                "order-service",
+                "api",
+                "orders"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"businessId\":\"{{businessId}}\",\"price\":{{unitPrice}},\"deliveryAddress\":{\"street\":\"Test\",\"postalCode\":\"12000\",\"city\":\"Phnom Penh\"},\"items\":[{\"productId\":\"{{productId}}\",\"quantity\":1,\"price\":{{unitPrice}},\"subTotal\":{{unitPrice}}}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"orderId\", pm.response.json().orderId);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "5. Payment Service (REST Bridge)",
+      "name": "5. Stripe Sandbox checkout",
+      "description": "Requires IAM and an owned pending order. Use the hosted URL returned by Stripe, then verify the saved session.",
       "item": [
         {
-          "name": "5.1 Process Payment - Success",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test(\"Status code is 200\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "var data = pm.response.json();",
-                  "pm.test(\"Payment succeeded\", function () {",
-                  "    pm.expect(data.success).to.be.true;",
-                  "    pm.expect(data.transactionId).to.be.a('string');",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Start Stripe Sandbox checkout",
           "request": {
             "method": "POST",
-            "header": [],
             "url": {
-              "raw": "{{payment_service_url}}/api/payments/process?orderId=ORD-1001&amountCents=2500",
+              "raw": "{{payment_service_url}}/api/payments",
+              "host": [
+                "{{payment_service_url}}"
+              ],
+              "path": [
+                "api",
+                "payments"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": \"{{orderId}}\",\n  \"provider\": \"STRIPE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify Stripe session",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{payment_service_url}}/api/payments/{{orderId}}/verify",
               "host": [
                 "{{payment_service_url}}"
               ],
               "path": [
                 "api",
                 "payments",
-                "process"
-              ],
-              "query": [
+                "{{orderId}}",
+                "verify"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "orderId",
-                  "value": "ORD-1001"
-                },
-                {
-                  "key": "amountCents",
-                  "value": "2500"
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
                 }
               ]
             }
           }
         },
         {
-          "name": "5.2 Process Payment - Invalid Amount (Zero)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test(\"Status code is 200 (Business rejection)\", function () {",
-                  "    pm.response.to.have.status(200);",
-                  "});",
-                  "var data = pm.response.json();",
-                  "pm.test(\"Payment rejected for non-positive amount\", function () {",
-                  "    pm.expect(data.success).to.be.false;",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
+          "name": "Order payment history",
           "request": {
-            "method": "POST",
-            "header": [],
+            "method": "GET",
             "url": {
-              "raw": "{{payment_service_url}}/api/payments/process?orderId=ORD-1002&amountCents=0",
+              "raw": "{{payment_service_url}}/api/payments/orders/{{orderId}}",
               "host": [
                 "{{payment_service_url}}"
               ],
               "path": [
                 "api",
                 "payments",
-                "process"
-              ],
-              "query": [
+                "orders",
+                "{{orderId}}"
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
                 {
-                  "key": "orderId",
-                  "value": "ORD-1002"
-                },
-                {
-                  "key": "amountCents",
-                  "value": "0"
+                  "key": "token",
+                  "value": "{{shopper_token}}",
+                  "type": "string"
                 }
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

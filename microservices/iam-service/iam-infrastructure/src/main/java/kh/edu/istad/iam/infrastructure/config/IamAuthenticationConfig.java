@@ -11,6 +11,8 @@ import kh.edu.istad.iam.application.usecase.user.LoadUserForAuthenticationUseCas
 import kh.edu.istad.iam.domain.entity.Provider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.FactorGrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -73,7 +75,7 @@ public class IamAuthenticationConfig {
             }
             attributes.put("iam_user_uuid", iamUser.uuid().toString());
             attributes.put("iam_username", iamUser.username());
-            List<SimpleGrantedAuthority> authorities = authorities(iamUser);
+            List<GrantedAuthority> authorities = authorities(iamUser);
             authorities.add(new SimpleGrantedAuthority("OAUTH2_USER"));
             String nameKey = request.getClientRegistration().getProviderDetails()
                     .getUserInfoEndpoint().getUserNameAttributeName();
@@ -137,7 +139,7 @@ public class IamAuthenticationConfig {
                 OAuth2Error error = new OAuth2Error(errorCode, ex.getMessage(), null);
                 throw new OAuth2AuthenticationException(error, ex);
             }
-            List<SimpleGrantedAuthority> authorities = authorities(iamUser);
+            List<GrantedAuthority> authorities = authorities(iamUser);
             authorities.add(new SimpleGrantedAuthority("OIDC_USER"));
 
             Map<String, Object> claims = new LinkedHashMap<>(attributes);
@@ -228,8 +230,12 @@ public class IamAuthenticationConfig {
                 displayName, picture, sanitizedClaims);
     }
 
-    private static List<SimpleGrantedAuthority> authorities(AuthUserResult user) {
-        return new ArrayList<>(user.authorities().stream().map(SimpleGrantedAuthority::new).toList());
+    static List<GrantedAuthority> authorities(AuthUserResult user) {
+        List<GrantedAuthority> mapped = new ArrayList<>();
+        user.authorities().forEach(value -> mapped.add(new SimpleGrantedAuthority(value)));
+        // Preserve the verified social login time for downstream OIDC auth_time.
+        mapped.add(FactorGrantedAuthority.fromAuthority(FactorGrantedAuthority.AUTHORIZATION_CODE_AUTHORITY));
+        return mapped;
     }
 
     private static String first(Map<String, Object> map, String... keys) {

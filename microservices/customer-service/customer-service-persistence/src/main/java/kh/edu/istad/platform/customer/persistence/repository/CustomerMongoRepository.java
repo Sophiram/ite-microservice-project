@@ -10,5 +10,6 @@ public interface CustomerMongoRepository extends ReactiveMongoRepository<Custome
     @Query("{username: {$eq:  ?0}}")
     Mono<CustomerDocument> findByUsername(String username);
 
+    Mono<CustomerDocument> findByIamUserId(String iamUserId);
 
 }

@@ -1,0 +1,19 @@
+server:
+  port: 9095
+spring:
+  application:
+    name: notification-service
+  config:
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:microservices/notification-service/.env[.properties]"
+      - "optional:file:microservices/payment-service/.env[.properties]"
+      - "optional:file:../payment-service/.env[.properties]"
+  kafka:
+    bootstrap-servers: localhost:29092,localhost:29094,localhost:29096
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+
+payment:
+  sandbox-events: ${PAYMENT_SANDBOX_EVENTS:false}

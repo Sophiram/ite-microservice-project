@@ -1,9 +1,12 @@
 server:
   port: ${SERVER_PORT:9092}
-
-  forward-headers-strategy: framework
+  request:
+    header:
+      forwarded:
+        strategy: framework
 
 spring:
+
   r2dbc:
     url: r2dbc:postgresql://localhost:9543/db_order
     username: iteuser
@@ -23,6 +26,12 @@ spring:
   config:
     import:
       - "optional:consul:"     # Read config from Consul when it start
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
+      - "optional:file:microservices/order-service/.env[.properties]"
+      - "optional:file:microservices/payment-service/.env[.properties]"
+      - "optional:file:../payment-service/.env[.properties]"
+      - "optional:file:../../payment-service/.env[.properties]"
   cloud:
     consul:
       config:
@@ -94,7 +103,8 @@ spring:
         base-url: lb://business-service
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9099}
+#    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9099, localhost:29092,localhost:29094,localhost:29096}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092,localhost:29094,localhost:29096}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -125,6 +135,10 @@ management:
   endpoint:
     health:
       show-details: always
+
+payment:
+  sandbox-events: ${PAYMENT_SANDBOX_EVENTS:false}
+  event-key: ${PAYMENT_EVENT_KEY:}
 
 
 

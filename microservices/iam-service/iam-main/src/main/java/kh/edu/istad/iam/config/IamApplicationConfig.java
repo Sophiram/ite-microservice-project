@@ -1,55 +1,69 @@
 package kh.edu.istad.iam.config;
 
 import java.time.Clock;
+import kh.edu.istad.iam.application.port.out.AccountDeactivationRepository;
 import kh.edu.istad.iam.application.port.out.AssignmentRepository;
+import kh.edu.istad.iam.application.port.out.AuditLogRepository;
 import kh.edu.istad.iam.application.port.out.AuthorizationConsentRepository;
+import kh.edu.istad.iam.application.port.out.ClientMetadataRepository;
 import kh.edu.istad.iam.application.port.out.CurrentActorProvider;
+import kh.edu.istad.iam.application.port.out.EmailVerificationPort;
 import kh.edu.istad.iam.application.port.out.IdentityRepository;
+import kh.edu.istad.iam.application.port.out.LoginHistoryRepository;
 import kh.edu.istad.iam.application.port.out.PasswordHasher;
 import kh.edu.istad.iam.application.port.out.PermissionRepository;
 import kh.edu.istad.iam.application.port.out.RoleRepository;
+import kh.edu.istad.iam.application.port.out.StoredSessionRepository;
+import kh.edu.istad.iam.application.port.out.SystemConfigRepository;
 import kh.edu.istad.iam.application.port.out.UserRepository;
+import kh.edu.istad.iam.application.usecase.AuditLogUseCase;
+import kh.edu.istad.iam.application.usecase.ListConnectedApplicationsUseCase;
+import kh.edu.istad.iam.application.usecase.LoginHistoryUseCase;
+import kh.edu.istad.iam.application.usecase.QueryClientMetadataUseCase;
+import kh.edu.istad.iam.application.usecase.RevokeConnectedApplicationUseCase;
+import kh.edu.istad.iam.application.usecase.SystemConfigUseCase;
+import kh.edu.istad.iam.application.usecase.identity.FindOrProvisionFederatedUserUseCase;
+import kh.edu.istad.iam.application.usecase.identity.LinkIdentityUseCase;
+import kh.edu.istad.iam.application.usecase.identity.ListUserIdentitiesUseCase;
+import kh.edu.istad.iam.application.usecase.identity.UnlinkIdentityUseCase;
 import kh.edu.istad.iam.application.usecase.permission.ActivatePermissionUseCase;
+import kh.edu.istad.iam.application.usecase.permission.CreatePermissionUseCase;
+import kh.edu.istad.iam.application.usecase.permission.DeactivatePermissionUseCase;
+import kh.edu.istad.iam.application.usecase.permission.DeletePermissionUseCase;
+import kh.edu.istad.iam.application.usecase.permission.GetPermissionUseCase;
+import kh.edu.istad.iam.application.usecase.permission.ListPermissionsUseCase;
+import kh.edu.istad.iam.application.usecase.permission.UpdatePermissionUseCase;
 import kh.edu.istad.iam.application.usecase.role.ActivateRoleUseCase;
 import kh.edu.istad.iam.application.usecase.role.AssignPermissionsToRoleUseCase;
+import kh.edu.istad.iam.application.usecase.role.CreateRoleUseCase;
+import kh.edu.istad.iam.application.usecase.role.DeactivateRoleUseCase;
+import kh.edu.istad.iam.application.usecase.role.DeleteRoleUseCase;
+import kh.edu.istad.iam.application.usecase.role.GetRolePermissionsUseCase;
+import kh.edu.istad.iam.application.usecase.role.GetRoleUseCase;
+import kh.edu.istad.iam.application.usecase.role.ListRolesUseCase;
+import kh.edu.istad.iam.application.usecase.role.RevokePermissionFromRoleUseCase;
+import kh.edu.istad.iam.application.usecase.role.UpdateRoleUseCase;
 import kh.edu.istad.iam.application.usecase.user.AssignRolesToUserUseCase;
 import kh.edu.istad.iam.application.usecase.user.ChangePasswordUseCase;
-import kh.edu.istad.iam.application.usecase.permission.CreatePermissionUseCase;
-import kh.edu.istad.iam.application.usecase.role.CreateRoleUseCase;
 import kh.edu.istad.iam.application.usecase.user.CreateUserUseCase;
-import kh.edu.istad.iam.application.usecase.permission.DeactivatePermissionUseCase;
-import kh.edu.istad.iam.application.usecase.role.DeactivateRoleUseCase;
-import kh.edu.istad.iam.application.usecase.permission.DeletePermissionUseCase;
-import kh.edu.istad.iam.application.usecase.role.DeleteRoleUseCase;
 import kh.edu.istad.iam.application.usecase.user.DeleteUserUseCase;
 import kh.edu.istad.iam.application.usecase.user.DisableUserUseCase;
 import kh.edu.istad.iam.application.usecase.user.EnableUserUseCase;
-import kh.edu.istad.iam.application.usecase.identity.FindOrProvisionFederatedUserUseCase;
-import kh.edu.istad.iam.application.usecase.permission.GetPermissionUseCase;
-import kh.edu.istad.iam.application.usecase.role.GetRolePermissionsUseCase;
-import kh.edu.istad.iam.application.usecase.role.GetRoleUseCase;
 import kh.edu.istad.iam.application.usecase.user.GetUserAuthoritiesUseCase;
 import kh.edu.istad.iam.application.usecase.user.GetUserUseCase;
 import kh.edu.istad.iam.application.usecase.user.GrantPermissionsToUserUseCase;
-import kh.edu.istad.iam.application.usecase.identity.LinkIdentityUseCase;
-import kh.edu.istad.iam.application.usecase.ListConnectedApplicationsUseCase;
-import kh.edu.istad.iam.application.usecase.permission.ListPermissionsUseCase;
-import kh.edu.istad.iam.application.usecase.role.ListRolesUseCase;
-import kh.edu.istad.iam.application.usecase.identity.ListUserIdentitiesUseCase;
 import kh.edu.istad.iam.application.usecase.user.ListUsersUseCase;
 import kh.edu.istad.iam.application.usecase.user.LoadUserForAuthenticationUseCase;
 import kh.edu.istad.iam.application.usecase.user.LockUserUseCase;
 import kh.edu.istad.iam.application.usecase.user.RecordLoginAttemptUseCase;
 import kh.edu.istad.iam.application.usecase.user.RegisterUserUseCase;
+import kh.edu.istad.iam.application.usecase.user.RequestAccountDeactivationUseCase;
 import kh.edu.istad.iam.application.usecase.user.ResetUserPasswordUseCase;
-import kh.edu.istad.iam.application.usecase.RevokeConnectedApplicationUseCase;
-import kh.edu.istad.iam.application.usecase.role.RevokePermissionFromRoleUseCase;
 import kh.edu.istad.iam.application.usecase.user.RevokePermissionFromUserUseCase;
 import kh.edu.istad.iam.application.usecase.user.RevokeRoleFromUserUseCase;
-import kh.edu.istad.iam.application.usecase.identity.UnlinkIdentityUseCase;
+import kh.edu.istad.iam.application.usecase.user.StoredSessionUseCase;
+import kh.edu.istad.iam.application.usecase.user.TwoFactorAuthUseCase;
 import kh.edu.istad.iam.application.usecase.user.UnlockUserUseCase;
-import kh.edu.istad.iam.application.usecase.permission.UpdatePermissionUseCase;
-import kh.edu.istad.iam.application.usecase.role.UpdateRoleUseCase;
 import kh.edu.istad.iam.application.usecase.user.UpdateUserProfileUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -330,5 +344,43 @@ public class IamApplicationConfig {
     kh.edu.istad.iam.application.usecase.user.VerifyEmailUseCase verifyEmailUseCase(
             UserRepository users, kh.edu.istad.iam.application.port.out.EmailVerificationPort emailPort) {
         return new kh.edu.istad.iam.application.usecase.user.VerifyEmailUseCase(users, emailPort);
+    }
+
+    @Bean
+    QueryClientMetadataUseCase queryClientMetadataUseCase(ClientMetadataRepository clients) {
+        return new QueryClientMetadataUseCase(clients);
+    }
+
+    @Bean
+    AuditLogUseCase auditLogUseCase(AuditLogRepository repository, Clock iamClock) {
+        return new AuditLogUseCase(repository, iamClock);
+    }
+
+    @Bean
+    LoginHistoryUseCase loginHistoryUseCase(LoginHistoryRepository repository, Clock iamClock) {
+        return new LoginHistoryUseCase(repository, iamClock);
+    }
+
+    @Bean
+    StoredSessionUseCase storedSessionUseCase(StoredSessionRepository sessions) {
+        return new StoredSessionUseCase(sessions);
+    }
+
+    @Bean
+    SystemConfigUseCase systemConfigUseCase(SystemConfigRepository repository, Clock iamClock) {
+        return new SystemConfigUseCase(repository, iamClock);
+    }
+
+    @Bean
+    RequestAccountDeactivationUseCase requestAccountDeactivationUseCase(
+            AccountDeactivationRepository requests, AuditLogUseCase audit, Clock iamClock) {
+        return new RequestAccountDeactivationUseCase(requests, audit, iamClock);
+    }
+
+    @Bean
+    TwoFactorAuthUseCase twoFactorAuthUseCase(
+            UserRepository users, PasswordHasher passwords, EmailVerificationPort verification,
+            RegisterUserUseCase register, Clock iamClock) {
+        return new TwoFactorAuthUseCase(users, passwords, verification, register, iamClock);
     }
 }

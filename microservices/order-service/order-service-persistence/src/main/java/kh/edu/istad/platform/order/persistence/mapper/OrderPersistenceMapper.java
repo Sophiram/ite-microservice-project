@@ -47,6 +47,7 @@ public class OrderPersistenceMapper {
                 .failureMessages(failureMessages)
                 .orderStatus(order.getOrderStatus() != null ? order.getOrderStatus().name() : null)
                 .price(order.getPrice() != null ? order.getPrice().amount() : null)
+                .currency(order.getCurrency())
                 .trackingId(order.getTrackingId() != null ? order.getTrackingId().value() : null)
                 .orderAddressId(order.getDeliveryAddress() != null ? order.getDeliveryAddress().id() : null)
                 .build();
@@ -119,6 +120,7 @@ public class OrderPersistenceMapper {
                 .businessId(businessId)
                 .deliveryAddress(deliveryAddress)
                 .price(price)
+                .currency(orderEntity.getCurrency())
                 .items(items)
                 .trackingId(trackingId)
                 .orderStatus(orderStatus)

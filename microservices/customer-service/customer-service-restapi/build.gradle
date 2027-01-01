@@ -16,4 +16,7 @@ dependencies {
 
     // OAuth2 resource server (JWT validation against the auth server)
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

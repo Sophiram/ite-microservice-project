@@ -22,12 +22,37 @@ spring:
               filters:
                 - RewritePath=/business-service/?(?<segment>.*), /$\{segment}
                 - TokenRelay   # Relays the JWT access token to business-service
+            - id: legacy-scalar
+              uri: no://op
+              predicates:
+                - Path=/scalar,/scalar/
+              filters:
+                - RedirectTo=302, /swagger-ui.html
+            - id: storefront-customers
+              uri: lb://customer-service
+              predicates:
+                - Path=/customer-service/api/customers,/customer-service/api/customers/**
+              filters:
+                - StripPrefix=1
+            - id: storefront-products
+              uri: lb://product-service
+              predicates:
+                - Path=/product-service/api/products,/product-service/api/products/**
+                - Method=GET,POST,PUT
+              filters:
+                - StripPrefix=1
             - id: my-order-service
               uri: lb://order-service
               predicates:
                 - Path=/my-order/**
               filters:
                 - RewritePath=/my-order/?(?<segment>.*), /$\{segment}
+            - id: order-service
+              uri: lb://order-service
+              predicates:
+                - Path=/order-service/**
+              filters:
+                - RewritePath=/order-service/?(?<segment>.*), /$\{segment}
 #                - SaveSession
             - id: json-placeholder
               uri: https://jsonplaceholder.typicode.com
@@ -89,21 +114,21 @@ management:
     health:
       show-details: always
 
-scalar:
-  sources:
-    - title: Order Service
-      url: /order-service/v3/api-docs
-    - title: Business Service
-      url: /business-service/v3/api-docs
-  enabled: true
-
-#springdoc:
-#  swagger-ui:
-#    urls:
-#      - name: Order Service
-#        url: /order-service/v3/api-docs
-#      - name: Business Service
-#        url: /business-service/v3/api-docs
-#    enabled: true
-#  api-docs:
-#    enabled: true
+springdoc:
+  swagger-ui:
+    oauth2-redirect-url: http://localhost:9999/webjars/swagger-ui/oauth2-redirect.html
+    oauth:
+      client-id: swagger-local
+      use-pkce-with-authorization-code-grant: true
+      scopes: [openid, profile, customer.read, orders.read]
+    disable-swagger-default-url: true
+    urls-primary-name: Product
+    urls:
+      - name: Product
+        url: /product-service/v3/api-docs
+      - name: Customer
+        url: /customer-service/v3/api-docs
+      - name: Order
+        url: /order-service/v3/api-docs
+      - name: Business
+        url: /business-service/v3/api-docs

@@ -23,7 +23,7 @@ public class InitiateCustomerUseCase {
 
 
     public Mono<InitiateCustomerResult> execute(InitiateCustomerCommand command) {
-        log.info("Initiating customer: {}", command);
+        log.info("Initiating customer");
 
         Customer customer = Customer.Builder.builder()
                 .username(command.username())
@@ -32,6 +32,10 @@ public class InitiateCustomerUseCase {
                 .email(command.email() != null ? new Email(command.email()) : null)
                 .phoneNumber(command.phoneNumber() != null ? new PhoneNumber(command.phoneNumber()) : null)
                 .build();
+
+        if (command.iamUserId() != null) {
+            customer.linkIamUser(command.iamUserId());
+        }
 
         CustomerInitiatedEvent event = customerDomainService.initiateCustomer(customer);
 

@@ -1,0 +1,16 @@
+name: istad-project
+services:
+  nexus:
+    container_name: ite-nexus
+    image: sonatype/nexus3:latest
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+    volumes:
+      - nexus-data:/nexus-data
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: "-Xms2g -Xmx2g -XX:MaxDirectMemorySize=2g"
+
+volumes:
+  nexus-data:

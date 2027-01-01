@@ -1,15 +1,14 @@
 package kh.edu.istad.iam.rest.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import kh.edu.istad.iam.persistence.entity.LoginHistoryEntity;
-import kh.edu.istad.iam.persistence.repository.JpaLoginHistoryRepository;
+import kh.edu.istad.iam.application.command.RecordLoginHistoryCommand;
+import kh.edu.istad.iam.application.result.LoginHistoryResult;
+import kh.edu.istad.iam.application.usecase.LoginHistoryUseCase;
+import kh.edu.istad.iam.rest.dto.response.LogPageResponse;
+import kh.edu.istad.iam.rest.util.ApiAuthentication;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -25,70 +24,38 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class LoginHistoryController {
 
-    private final JpaLoginHistoryRepository loginHistoryRepository;
+    private final LoginHistoryUseCase logs;
 
     @GetMapping("/me/login-history")
     @PreAuthorize("isAuthenticated()")
-    public List<LoginHistoryEntity> getMyLoginHistory(Authentication authentication) {
-        String username = authentication != null ? authentication.getName() : "admin";
-        List<LoginHistoryEntity> userLogs = loginHistoryRepository.findByUsernameOrderByCreatedAtDesc(username);
-        if (userLogs.isEmpty()) {
-            return loginHistoryRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, 50)).getContent();
-        }
-        return userLogs;
+    public List<LoginHistoryResult> getMyLoginHistory(Authentication authentication) {
+        String username = ApiAuthentication.username(authentication);
+        return logs.forUser(username);
     }
 
     @GetMapping("/admin/login-history")
-    @PreAuthorize("hasAuthority('ROLE_ADMIN') or hasRole('ADMIN') or isAuthenticated()")
-    public Map<String, Object> getSystemLoginLogs(
+    @PreAuthorize("hasAuthority('ROLE_ADMIN') or hasRole('ADMIN')")
+    public LogPageResponse<LoginHistoryResult> getSystemLoginLogs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "100") int size,
             @RequestParam(required = false, defaultValue = "ALL") String filter,
             @RequestParam(required = false) String search) {
-
-        Pageable pageable = PageRequest.of(page, size);
-        Page<LoginHistoryEntity> result;
-        if ("SUSPICIOUS".equalsIgnoreCase(filter)) {
-            result = loginHistoryRepository.findBySuspiciousTrueOrderByCreatedAtDesc(pageable);
-        } else if ("FAILED".equalsIgnoreCase(filter) || "SUCCESS".equalsIgnoreCase(filter)) {
-            result = loginHistoryRepository.findByStatusOrderByCreatedAtDesc(filter.toUpperCase(), pageable);
-        } else {
-            result = loginHistoryRepository.findAllByOrderByCreatedAtDesc(pageable);
-        }
-
-        List<LoginHistoryEntity> content = result.getContent();
-        if (search != null && !search.isBlank()) {
-            String s = search.toLowerCase();
-            content = content.stream().filter(l ->
-                    (l.getUsername() != null && l.getUsername().toLowerCase().contains(s)) ||
-                    (l.getIpAddress() != null && l.getIpAddress().contains(s)) ||
-                    (l.getUserAgent() != null && l.getUserAgent().toLowerCase().contains(s)) ||
-                    (l.getThreatAssessment() != null && l.getThreatAssessment().toLowerCase().contains(s))
-            ).toList();
-        }
-
-        return Map.of(
-                "content", content,
-                "totalElements", result.getTotalElements(),
-                "totalPages", result.getTotalPages(),
-                "currentPage", result.getNumber()
-        );
+        return LogPageResponse.from(logs.list(page, size, filter, search));
     }
 
     @PostMapping("/login-history")
-    public ResponseEntity<LoginHistoryEntity> recordLoginAttempt(
-            HttpServletRequest request,
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<LoginHistoryResult> recordLoginAttempt(
+            Authentication authentication, HttpServletRequest request,
             @RequestBody Map<String, Object> body) {
-        LoginHistoryEntity entity = new LoginHistoryEntity();
-        entity.setUsername(String.valueOf(body.getOrDefault("username", "anonymous")));
-        entity.setStatus(String.valueOf(body.getOrDefault("status", "SUCCESS")));
-        entity.setIpAddress(request.getRemoteAddr());
-        entity.setUserAgent(request.getHeader("User-Agent"));
-        entity.setDevice(String.valueOf(body.getOrDefault("device", "Browser / Unknown")));
-        entity.setLocation(String.valueOf(body.getOrDefault("location", "Phnom Penh, Cambodia")));
-        entity.setThreatAssessment(String.valueOf(body.getOrDefault("threatAssessment", "Normal")));
-        entity.setSuspicious(Boolean.TRUE.equals(body.get("isSuspicious")));
-        entity.setCreatedAt(Instant.now());
-        return ResponseEntity.ok(loginHistoryRepository.save(entity));
+        var command = new RecordLoginHistoryCommand(
+                ApiAuthentication.username(authentication),
+                String.valueOf(body.getOrDefault("status", "SUCCESS")),
+                request.getRemoteAddr(), request.getHeader("User-Agent"),
+                String.valueOf(body.getOrDefault("device", "Browser / Unknown")),
+                String.valueOf(body.getOrDefault("location", "Phnom Penh, Cambodia")),
+                String.valueOf(body.getOrDefault("threatAssessment", "Normal")),
+                Boolean.TRUE.equals(body.get("isSuspicious")));
+        return ResponseEntity.ok(logs.record(command));
     }
 }
