@@ -21,7 +21,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.support.WebClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 import kh.edu.istad.platform.order.client.httpclient.CustomerHttpClient;
-import kh.edu.istad.platform.order.domain.dto.QueryCustomerResult;
+import kh.edu.istad.platform.order.domain.query.QueryCustomerResult;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 

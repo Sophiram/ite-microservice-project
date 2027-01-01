@@ -4,6 +4,7 @@ import kh.edu.istad.common.domain.valueobject.CustomerId;
 import kh.edu.istad.platform.customer.domain.dto.CustomerFilter;
 import kh.edu.istad.platform.customer.domain.dto.CustomerStatistic;
 import kh.edu.istad.platform.customer.domain.entity.Customer;
+import kh.edu.istad.platform.customer.domain.exception.CustomerAlreadyLinkedException;
 import kh.edu.istad.platform.customer.domain.port.out.CustomerRepository;
 import kh.edu.istad.platform.customer.domain.valueobject.CustomerSegment;
 import kh.edu.istad.platform.customer.domain.valueobject.CustomerStatus;
@@ -15,6 +16,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.ReactiveMongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -23,6 +25,8 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+
+import java.util.UUID;
 
 @Repository
 @Slf4j
@@ -38,6 +42,14 @@ public class CustomerReactiveRepositoryAdapter implements CustomerRepository {
     public Mono<Customer> save(Customer customer) {
         CustomerDocument doc = customerPersistenceMapper.toDocument(customer);
         return reactiveMongoTemplate.save(doc)
+                .onErrorResume(DuplicateKeyException.class, error -> {
+                    // The unique index decides concurrent creates. Only translate a confirmed owner conflict.
+                    if (doc.getIamUserId() == null) return Mono.error(error);
+                    return customerMongoRepository.findByIamUserId(doc.getIamUserId())
+                            .filter(existing -> !existing.getId().equals(doc.getId()))
+                            .flatMap(existing -> Mono.<CustomerDocument>error(new CustomerAlreadyLinkedException()))
+                            .switchIfEmpty(Mono.error(error));
+                })
                 .flatMap(savedDoc -> Mono.justOrEmpty(customerPersistenceMapper.toDomain(savedDoc)));
     }
 
@@ -162,6 +174,23 @@ public class CustomerReactiveRepositoryAdapter implements CustomerRepository {
                     }
                     return new CustomerStatistic(status, segment, result.getTotal());
                 });
+
+
+
+    }
+
+    @Override
+    public Mono<Customer> findByIamUserId(UUID iamUserId) {
+        if (iamUserId == null) {
+            return Mono.empty();
+        }
+        return customerMongoRepository
+                .findByIamUserId(iamUserId.toString())
+                .flatMap(doc ->
+                        Mono.justOrEmpty(
+                                customerPersistenceMapper.toDomain(doc)
+                        )
+                );
     }
 
     /**

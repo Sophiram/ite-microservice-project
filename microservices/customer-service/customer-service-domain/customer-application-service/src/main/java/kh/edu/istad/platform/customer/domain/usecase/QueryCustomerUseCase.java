@@ -7,6 +7,7 @@ import kh.edu.istad.platform.customer.domain.dto.CustomerStatistic;
 import kh.edu.istad.platform.customer.domain.entity.Customer;
 import kh.edu.istad.platform.customer.domain.exception.CustomerNotFoundException;
 import kh.edu.istad.platform.customer.domain.port.out.CustomerRepository;
+import kh.edu.istad.platform.customer.domain.valueobject.CustomerStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,18 @@ public class QueryCustomerUseCase {
     public Flux<CustomerStatistic> getStatistics() {
         log.info("Getting customer statistics grouped by status and segment");
         return customerRepository.getStatistics();
+    }
+
+    public Mono<CustomerResult> findByIamUserId(UUID iamUserId) {
+        return customerRepository.findByIamUserId(iamUserId)
+                .filter(customer -> iamUserId != null && iamUserId.equals(customer.getIamUserId())
+                        && customer.getStatus() == CustomerStatus.ACTIVE)
+                .switchIfEmpty(Mono.error(
+                        new CustomerNotFoundException(
+                                "Active customer profile not found"
+                        )
+                ))
+                .map(this::toResult);
     }
 
 //    Helper

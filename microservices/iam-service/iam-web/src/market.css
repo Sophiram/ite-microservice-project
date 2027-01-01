@@ -1,0 +1,15 @@
+#root { --brand:#2056c7; --ink:#102344; font-family:Inter,system-ui,sans-serif; line-height:1.55 }
+html:not(.dark) #root :is(main,.min-h-screen,.h-screen) { background:radial-gradient(ellipse at top left,#e9f2ff,transparent 54%),#f6f9fe }
+html:not(.dark) #root :is(h1,h2,h3,th) { color:var(--ink); letter-spacing:-.022em }
+#root h1 { font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.22 }
+#root :is(aside,header,nav) { border-color:#bed2ee55; box-shadow:0 4px 22px #10234408 }
+#root :is(form,main) :is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select) { border-radius:.7rem; min-height:42px }
+#root :is(button,a,input,select,textarea):focus-visible { outline:3px solid #568fff;outline-offset:3px }
+#root button:not(:disabled) { cursor:pointer }
+#root :is(.bg-blue-600,.bg-indigo-600) { background:var(--brand);color:white;box-shadow:0 4px 12px #2056c726 }
+#root :is(.bg-blue-600,.bg-indigo-600):hover { background:#15409a }
+#root :is(.rounded-xl,.rounded-2xl,.rounded-3xl).bg-white { border:1px solid #aec7ec55; box-shadow:0 12px 32px #1023440c }
+#root :is(td,th) { padding-block:.92rem }
+#root th { font-weight:650 }
+@media(max-width:640px){#root main{padding:1rem} #root :is(form,main){min-width:0} #root :is(input,select,textarea){font-size:16px} #root td{overflow-wrap:anywhere}}
+@media(prefers-reduced-motion:reduce){#root *{transition:none!important;animation-duration:.01ms!important}}

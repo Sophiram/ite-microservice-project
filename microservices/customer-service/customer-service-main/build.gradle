@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    implementation libs.istad.common.swagger
+    implementation libs.springdoc.openapi.starter.webflux.ui
     implementation(libs.customer.domain.core)
     implementation(libs.customer.application.service)
     implementation(libs.customer.service.message)
@@ -13,6 +13,8 @@ dependencies {
     implementation(libs.spring.boot.starter.webflux)
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-mongodb-reactive'
+    testImplementation libs.testcontainers.junit.jupiter
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     implementation 'org.springframework.cloud:spring-cloud-starter-consul-discovery'

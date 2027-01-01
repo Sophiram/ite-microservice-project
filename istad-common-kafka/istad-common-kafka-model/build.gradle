@@ -1,0 +1,10 @@
+//plugins {
+//    id 'java-common-conventions'
+//}
+plugins {
+    alias(libs.plugins.java.common.conventions)
+
+}
+dependencies {
+
+}

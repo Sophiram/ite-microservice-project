@@ -14,12 +14,45 @@ spring:
               enabled: true
               lower-case-service-id: true
           routes:
+            # 1. Add route for business-service
+            - id: business-service
+              uri: lb://business-service
+              predicates:
+                - Path=/business-service/**
+              filters:
+                - RewritePath=/business-service/?(?<segment>.*), /$\{segment}
+                - TokenRelay   # Relays the JWT access token to business-service
+            - id: legacy-scalar
+              uri: no://op
+              predicates:
+                - Path=/scalar,/scalar/
+              filters:
+                - RedirectTo=302, /swagger-ui.html
+            - id: storefront-customers
+              uri: lb://customer-service
+              predicates:
+                - Path=/customer-service/api/customers,/customer-service/api/customers/**
+              filters:
+                - StripPrefix=1
+            - id: storefront-products
+              uri: lb://product-service
+              predicates:
+                - Path=/product-service/api/products,/product-service/api/products/**
+                - Method=GET,POST,PUT
+              filters:
+                - StripPrefix=1
             - id: my-order-service
               uri: lb://order-service
               predicates:
                 - Path=/my-order/**
               filters:
                 - RewritePath=/my-order/?(?<segment>.*), /$\{segment}
+            - id: order-service
+              uri: lb://order-service
+              predicates:
+                - Path=/order-service/**
+              filters:
+                - RewritePath=/order-service/?(?<segment>.*), /$\{segment}
 #                - SaveSession
             - id: json-placeholder
               uri: https://jsonplaceholder.typicode.com
@@ -27,28 +60,75 @@ spring:
                 - Path=/jph/**
               filters:
                 - RewritePath=/jph/?(?<segment>.*), /$\{segment}
-            - id: nextjs
-              uri: http://localhost:3000
-              predicates:
-                - Path=/**
+#            - id: nextjs
+#              uri: http://localhost:3000
+#              predicates:
+#                - Path=/**
 #              filters:
 #                - RewritePath=/jph/?(?<segment>.*), /$\{segment}
           default-filters:
             - SaveSession
+            - TokenRelay
+          trusted-proxies: ".*"
+
     consul:
       discovery:
-        health-check-url: http://host.docker.internal:${server.port}/actuator/health
-        ip-address: 127.0.0.1
-        prefer-ip-address: true
+        instance-id: ${spring.application.name}:${server.port}
         service-name: ${spring.application.name}
-        instance-id: ${spring.application.name}-${random.value}
+        prefer-ip-address: true
+        ip-address: 127.0.0.1
+        health-check-url: http://host.docker.internal:${server.port}/actuator/health
+        health-check-interval: 10s
+        deregister-critical-service-after: 1m
+        health-check-critical-timeout: 1m
 
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:9000
+      client:
+        provider:
+          iam-service:
+            issuer-uri: http://localhost:9000
+        registration:
+          front-bff-client:
+            provider: iam-service
+            client-id: front-bff-client
+            client-authentication-method: none
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope:
+              - openid
+              - profile
 
 management:
   endpoints:
     web:
       exposure:
-        include: "health,gateway"
+        include: "health,gateway,info"
   endpoint:
     gateway:
       access: read_only
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    oauth2-redirect-url: http://localhost:9999/webjars/swagger-ui/oauth2-redirect.html
+    oauth:
+      client-id: swagger-local
+      use-pkce-with-authorization-code-grant: true
+      scopes: [openid, profile, customer.read, orders.read]
+    disable-swagger-default-url: true
+    urls-primary-name: Product
+    urls:
+      - name: Product
+        url: /product-service/v3/api-docs
+      - name: Customer
+        url: /customer-service/v3/api-docs
+      - name: Order
+        url: /order-service/v3/api-docs
+      - name: Business
+        url: /business-service/v3/api-docs

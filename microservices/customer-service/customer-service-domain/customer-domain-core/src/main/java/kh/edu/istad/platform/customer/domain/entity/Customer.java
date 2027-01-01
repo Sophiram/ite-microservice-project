@@ -18,6 +18,7 @@ public class Customer extends AggregateRoot<CustomerId> {
     private final Email email;
     private final PhoneNumber phoneNumber;
     private CustomerStatus status;
+    private UUID iamUserId;
 
     /**
      * CustomerSegment — Manual Reference approach.
@@ -31,7 +32,14 @@ public class Customer extends AggregateRoot<CustomerId> {
      */
     private CustomerSegment segment;
 
-    public Customer(Email email, String username, PhoneNumber phoneNumber, String familyName, String givenName, CustomerStatus status) {
+    public Customer(
+            Email email,
+            String username,
+            PhoneNumber phoneNumber,
+            String familyName,
+            String givenName,
+            CustomerStatus status
+    ) {
         this.email = email;
         this.username = username;
         this.phoneNumber = phoneNumber;
@@ -40,6 +48,23 @@ public class Customer extends AggregateRoot<CustomerId> {
         this.status = status;
     }
 
+
+    public void linkIamUser(UUID iamUserId) {
+        if (iamUserId == null) {
+            throw new CustomerDomainException(
+                    "IAM user ID must not be null"
+            );
+        }
+
+        if (this.iamUserId != null &&
+                !this.iamUserId.equals(iamUserId)) {
+            throw new CustomerDomainException(
+                    "Customer is already linked to another IAM user"
+            );
+        }
+
+        this.iamUserId = iamUserId;
+    }
     public void initiateCustomer() {
         validateCustomer();
         super.setId(new CustomerId(UUID.randomUUID()));
@@ -103,6 +128,9 @@ public class Customer extends AggregateRoot<CustomerId> {
     public PhoneNumber getPhoneNumber()   { return phoneNumber; }
     public CustomerStatus getStatus()     { return status; }
     public String getUsername()           { return username; }
+    public UUID getIamUserId() {
+        return iamUserId;
+    }
     public CustomerSegment getSegment()   { return segment; }
 
 
@@ -114,6 +142,7 @@ public class Customer extends AggregateRoot<CustomerId> {
         phoneNumber = builder.phoneNumber;
         status = builder.status;
         username = builder.username;
+        iamUserId = builder.iamUserId;
         segment = builder.segment;
     }
 
@@ -125,7 +154,10 @@ public class Customer extends AggregateRoot<CustomerId> {
         private PhoneNumber phoneNumber;
         private CustomerStatus status;
         private String username;
+        private UUID iamUserId;
+
         private CustomerSegment segment;
+
 
         private Builder() {}
 
@@ -139,7 +171,10 @@ public class Customer extends AggregateRoot<CustomerId> {
         public Builder status(CustomerStatus val)        { status = val;      return this; }
         public Builder username(String val)              { username = val;    return this; }
         public Builder segment(CustomerSegment val)      { segment = val;     return this; }
-
+        public Builder iamUserId(UUID val) {
+            this.iamUserId = val;
+            return this;
+        }
         public Customer build() { return new Customer(this); }
     }
 }

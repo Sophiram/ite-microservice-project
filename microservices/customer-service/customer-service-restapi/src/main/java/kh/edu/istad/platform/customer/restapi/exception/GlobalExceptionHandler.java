@@ -1,5 +1,6 @@
 package kh.edu.istad.platform.customer.restapi.exception;
 
+import kh.edu.istad.platform.customer.domain.exception.CustomerAlreadyLinkedException;
 import kh.edu.istad.platform.customer.domain.exception.CustomerDomainException;
 import kh.edu.istad.platform.customer.domain.exception.CustomerNotFoundException;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,11 @@ public class GlobalExceptionHandler {
         problemDetail.setType(URI.create("about:blank"));
         problemDetail.setProperty("timestamp", Instant.now());
         return problemDetail;
+    }
+
+    @ExceptionHandler(CustomerAlreadyLinkedException.class)
+    public ProblemDetail handleAlreadyLinked(CustomerAlreadyLinkedException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     @ExceptionHandler(CustomerDomainException.class)

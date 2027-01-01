@@ -6,7 +6,13 @@ plugins{
 dependencies {
 //    api 'io.projectreactor:reactor-core'
 //    api 'kh.edu.istad:order-domain-core'
+    api 'org.springframework:spring-tx'
     api libs.reactor.core
     api libs.order.domain.core
     api libs.istad.common.domain
+
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'io.projectreactor:reactor-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

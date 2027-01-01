@@ -8,6 +8,11 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositories {
+        maven {
+            name = 'nexus-public'
+            url = uri('http://localhost:8081/repository/maven-public/')
+            allowInsecureProtocol = true
+        }
         mavenCentral()
         maven {
             name = 'buf'
@@ -30,3 +35,6 @@ include 'order-service-domain:order-domain-core'
 include 'order-service-domain:order-application-service'
 include 'order-service-persistence'
 include 'order-service-client'
+include 'order-service-message'
+include 'order-service-messaging'
+include 'order-service-restapi'

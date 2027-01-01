@@ -9,5 +9,9 @@ dependencies {
     implementation(libs.reactor.core)
 //    implementation 'io.projectreactor:reactor-core'
 
-
+    // Testing
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.mockito:mockito-junit-jupiter'
+    testImplementation 'io.projectreactor:reactor-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

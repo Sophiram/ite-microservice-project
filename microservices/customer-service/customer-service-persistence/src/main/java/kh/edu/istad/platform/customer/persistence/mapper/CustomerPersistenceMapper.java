@@ -57,6 +57,11 @@ public interface CustomerPersistenceMapper {
                 .phoneNumber(phoneNumber)
                 .status(doc.getStatus())
                 .segment(doc.getSegment())
+                .iamUserId(
+                        doc.getIamUserId() == null
+                                ? null
+                                : UUID.fromString(doc.getIamUserId())
+                )
                 .build();
     }
 
@@ -65,5 +70,9 @@ public interface CustomerPersistenceMapper {
     @Mapping(source = "email.value",        target = "email")
     @Mapping(source = "phoneNumber.value",  target = "phoneNumber")
     @Mapping(source = "segment",            target = "segment")
+    @Mapping(
+            target = "iamUserId",
+            expression = "java(customer.getIamUserId() == null ? null : customer.getIamUserId().toString())"
+    )
     CustomerDocument toDocument(Customer customer);
 }

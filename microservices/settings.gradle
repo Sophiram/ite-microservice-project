@@ -8,6 +8,11 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositories {
+        maven {
+            name = 'nexus-public'
+            url = uri('http://localhost:8081/repository/maven-public/')
+            allowInsecureProtocol = true
+        }
         mavenCentral()
     }
     versionCatalogs {
@@ -20,9 +25,14 @@ rootProject.name = 'microservices'
 includeBuild 'business-service'
 includeBuild 'customer-service'
 includeBuild 'order-service'
+//includeBuild 'payment-service'
 includeBuild 'grpc-server'
+
 includeBuild 'spring-auth-server'
 includeBuild 'gateway-server'
 includeBuild 'iam-service'
 includeBuild 'product-service'
+includeBuild 'notification-service'
+includeBuild 'payment-service-old'
+includeBuild 'email-service'
 

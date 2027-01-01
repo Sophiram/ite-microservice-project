@@ -8,11 +8,11 @@ import kh.edu.istad.common.domain.valueobject.Money;
 import kh.edu.istad.common.domain.valueobject.OrderId;
 import kh.edu.istad.common.domain.valueobject.ProductId;
 import kh.edu.istad.platform.order.client.DownStreamServiceException;
-import kh.edu.istad.platform.order.domain.dto.ProductInfo;
-import kh.edu.istad.platform.order.domain.dto.StockReservationItem;
-import kh.edu.istad.platform.order.domain.dto.StockReservationResult;
+import kh.edu.istad.platform.order.domain.query.dto.ProductResult;
+import kh.edu.istad.platform.order.domain.query.dto.StockReservationItem;
+import kh.edu.istad.platform.order.domain.query.dto.StockReservationResult;
 import kh.edu.istad.platform.order.domain.exception.OrderDomainException;
-import kh.edu.istad.platform.order.domain.port.out.client.ProductServiceClient;
+import kh.edu.istad.platform.order.domain.port.output.client.ProductServiceClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import reactor.core.publisher.Mono;
@@ -38,7 +38,7 @@ public class ProductServiceGrpcClientAdapter implements ProductServiceClient {
     }
 
     @Override
-    public Mono<List<ProductInfo>> batchGetProducts(List<ProductId> productIds) {
+    public Mono<List<ProductResult>> batchGetProducts(List<ProductId> productIds) {
         return retryIdempotent(() -> {
             var request = BatchGetProductsRequest.newBuilder();
             productIds.forEach(id -> request.addProductIds(id.value().toString()));
@@ -103,8 +103,8 @@ public class ProductServiceGrpcClientAdapter implements ProductServiceClient {
         };
     }
 
-    private static ProductInfo toDomain(Product product) {
-        return new ProductInfo(new ProductId(UUID.fromString(product.getId())),
+    private static ProductResult toDomain(Product product) {
+        return new ProductResult(new ProductId(UUID.fromString(product.getId())),
                 new BusinessId(UUID.fromString(product.getBusinessId())), product.getSku(), product.getName(),
                 product.getDescription(), new Money(new BigDecimal(product.getUnitPrice().getAmount())),
                 product.getUnitPrice().getCurrency(), product.getAvailableQuantity(),

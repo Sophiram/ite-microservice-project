@@ -1,3 +1,5 @@
+name: istad-project
+
 networks:
   ite-net:
     external: true
@@ -5,7 +7,7 @@ networks:
 services:
   mongodb:
     image: mongodb/mongodb-community-server:latest
-    container_name: mongodb
+    container_name: ite-mongodb
     ports:
       - "2026:27017"
     environment:

@@ -1,0 +1,46 @@
+services:
+  cdc-debezium-connect:
+    image: debezium/connect:3.0.0.Final
+    container_name: cdc-debezium-connect
+    ports:
+      - "8083:8083"
+    depends_on:
+      - cdc-debezium-mongodb-installer
+    environment:
+      BOOTSTRAP_SERVERS: cdc-kafka-1:9090,cdc-kafka-2:9090,cdc-kafka-3:9090
+      GROUP_ID: cdc-debezium-group
+      CONFIG_STORAGE_TOPIC: cdc_connect_configs
+      OFFSET_STORAGE_TOPIC: cdc_connect_offsets
+      STATUS_STORAGE_TOPIC: cdc_connect_statuses
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      CONNECT_PLUGIN_PATH: /kafka/connect,/kafka/connect/mongodb-connector
+    volumes:
+      - cdc-debezium-plugins:/kafka/connect/mongodb-connector
+    networks:
+      - ite-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/connectors"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # One-shot: download MongoDB Kafka Connector JAR
+  cdc-debezium-mongodb-installer:
+    image: alpine:latest
+    container_name: cdc-debezium-mongodb-installer
+    volumes:
+      - cdc-debezium-plugins:/output
+    command: >
+      sh -c "apk add --no-cache curl && mkdir -p /output && curl -sSL https://repo1.maven.org/maven2/org/mongodb/kafka/mongo-kafka-connect/1.14.1/mongo-kafka-connect-1.14.1-all.jar -o /output/mongo-kafka-connect-all.jar && echo 'MongoDB connector downloaded successfully.'"
+    networks:
+      - ite-net
+
+volumes:
+  cdc-debezium-plugins:
+
+networks:
+  ite-net:
+    external: true

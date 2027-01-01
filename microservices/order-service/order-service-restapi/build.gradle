@@ -1,0 +1,39 @@
+plugins {
+//    alias(libs.plugins.spring.common.conventions)
+    alias(libs.plugins.spring.cloud.common.conventions)
+
+}
+
+dependencies {
+    implementation libs.order.application.service
+    implementation libs.order.service.client
+
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+//    implementation 'org.springdoc:springdoc-openapi-starter-webflux-api:3.2.0'
+
+
+    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+    implementation 'org.springframework.cloud:spring-cloud-context'
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// Local classroom storefront only. These services stay off the production classpath.
+dependencies {
+    testImplementation libs.iam.application.service
+    testImplementation libs.iam.domain.core
+    testImplementation libs.product.application.service
+    testImplementation libs.product.domain.core
+    testImplementation libs.customer.application.service
+    testImplementation libs.customer.domain.core
+    testImplementation libs.order.domain.core
+    testImplementation 'org.apache.kafka:kafka-clients'
+}
+
+tasks.register('storeClasspath') {
+    dependsOn testClasses, sourceSets.test.runtimeClasspath
+    doLast {
+        def args = layout.buildDirectory.file('store.args').get().asFile
+        args.text = '-cp "' + sourceSets.test.runtimeClasspath.asPath.replace('\\', '/') + '"'
+    }
+}

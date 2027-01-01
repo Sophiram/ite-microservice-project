@@ -7,6 +7,8 @@ import kh.edu.istad.platform.customer.domain.entity.Customer;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
+import java.util.UUID;
+
 public interface CustomerRepository {
     Mono<Customer> save(Customer customer);
     Flux<Customer> findAll();
@@ -21,5 +23,7 @@ public interface CustomerRepository {
 
     // Task 3: Aggregation — group customers by status and count totals
     Flux<CustomerStatistic> getStatistics();
+
+    Mono<Customer> findByIamUserId(UUID iamUserId);
 }
 

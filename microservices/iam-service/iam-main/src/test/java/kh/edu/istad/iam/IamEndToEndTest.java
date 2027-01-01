@@ -6,11 +6,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -30,11 +32,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
+@SpringBootTest(properties = "iam.swagger-local.enabled=true")
 @AutoConfigureMockMvc
 @Testcontainers(disabledWithoutDocker = true)
 class IamEndToEndTest {
@@ -50,6 +54,38 @@ class IamEndToEndTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired JwtDecoder jwtDecoder;
+    @Autowired JdbcTemplate jdbcTemplate;
+
+    @Test
+    void swaggerPreflightIsRestrictedToTheLocalOriginAndPost() throws Exception {
+        String origin = "http://localhost:9999";
+        mvc.perform(options("/oauth2/token").servletPath("/oauth2/token")
+                        .header("Origin", origin).header("Access-Control-Request-Method", "POST")
+                        .header("Access-Control-Request-Headers", "content-type"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", origin))
+                .andExpect(header().doesNotExist("Location"));
+        for (String requested : java.util.List.of("authorization", "x-requested-with")) {
+            mvc.perform(options("/oauth2/token").servletPath("/oauth2/token")
+                            .header("Origin", origin).header("Access-Control-Request-Method", "POST")
+                            .header("Access-Control-Request-Headers", requested))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin))
+                    .andExpect(header().string("Access-Control-Allow-Headers", requested));
+        }
+        mvc.perform(options("/oauth2/token").servletPath("/oauth2/token")
+                        .header("Origin", "https://other.invalid").header("Access-Control-Request-Method", "POST"))
+                .andExpect(status().isForbidden());
+        mvc.perform(options("/oauth2/token").servletPath("/oauth2/token")
+                        .header("Origin", origin).header("Access-Control-Request-Method", "DELETE"))
+                .andExpect(status().isForbidden());
+    }
+
+    @BeforeEach
+    void normalizeTestAdminProfile() {
+        jdbcTemplate.update(
+                "UPDATE users SET email = 'admin@example.com', given_name = 'System' WHERE username = 'admin'");
+    }
 
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {

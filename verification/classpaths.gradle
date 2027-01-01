@@ -1,0 +1,33 @@
+// Opt-in export of each independent application's main runtime classpath.
+gradle.beforeProject { project ->
+    if (project.name in ['iam-main', 'customer-service-main', 'product-service-main',
+                         'order-service-main', 'gateway-server','business-service','notification-service']) {
+        project.pluginManager.withPlugin('java') {
+            project.tasks.register('verificationClasspath') {
+                def runtime = project.sourceSets.main.runtimeClasspath
+                dependsOn project.tasks.named('classes'), runtime
+                doLast {
+                    def args = project.layout.buildDirectory.file('verification.args').get().asFile
+                    args.text = '-cp "' + runtime.asPath.replace('\\', '/') + '"'
+                }
+            }
+        }
+    }
+    if (project.name in ['iam-main', 'iam-persistence']) {
+        project.tasks.withType(Test).configureEach {
+            def isolated = project.layout.buildDirectory.dir('isolated-iam-test').get().asFile
+            workingDir isolated
+            doFirst {
+                isolated.mkdirs()
+                def env = new File(isolated, '.env')
+                env.createNewFile()
+                if (env.length() != 0) throw new GradleException('Expected an empty test .env')
+            }
+            systemProperty 'spring.cloud.consul.enabled', 'false'
+            systemProperty 'spring.cloud.consul.discovery.enabled', 'false'
+            systemProperty 'spring.mail.host', '127.0.0.1'
+            systemProperty 'spring.test.mockmvc.print', 'NONE'
+            systemProperty 'logging.level.org.springframework.security', 'WARN'
+        }
+    }
+}

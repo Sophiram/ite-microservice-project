@@ -4,9 +4,11 @@ import kh.edu.istad.platform.order.client.DownStreamServiceException;
 import kh.edu.istad.platform.order.client.httpclient.BusinessHttpClient;
 import kh.edu.istad.platform.order.client.httpclient.CustomerHttpClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.security.oauth2.server.resource.web.reactive.function.client.ServerBearerExchangeFilterFunction;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.support.WebClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
@@ -35,6 +37,17 @@ public class ClientConfig {
      */
     @Value("${spring.http.serviceclient.business-service.base-url:lb://business-service}")
     private String businessServiceBaseUrl;
+
+    // /me must receive the caller's token. Never attach the service client_credentials filter here.
+    @Bean
+    @LoadBalanced
+    public WebClient.Builder customerIdentityBuilder() {
+        // WebClient uses the service name as the host. The load balancer selects the instance and secure scheme.
+        String baseUrl = customerServiceBaseUrl.replaceFirst("^lb://", "http://");
+        return WebClient.builder()
+                .baseUrl(baseUrl)
+                .filter(new ServerBearerExchangeFilterFunction());
+    }
 
     @Bean
     public CustomerHttpClient customerHttpClient(WebClient.Builder webClientBuilder) {

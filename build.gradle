@@ -7,6 +7,11 @@ group = 'com.istad'
 version = '1.0-SNAPSHOT'
 
 repositories {
+    maven {
+        name = 'nexus-public'
+        url = uri('http://localhost:8081/repository/maven-public/')
+        allowInsecureProtocol = true
+    }
     mavenCentral()
 }
 

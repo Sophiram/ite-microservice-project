@@ -1,0 +1,20 @@
+networks:
+  ite-net:
+    external: true
+
+services:
+  cdc-mongodb:
+    image: mongodb/mongodb-community-server:latest
+    container_name: cdc-mongodb
+    ports:
+      - "27018:27017"
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=mongod
+      - MONGO_INITDB_ROOT_PASSWORD=mongod
+    volumes:
+      - cdc-mongodb-vol:/data/db
+    networks:
+      ite-net:
+
+volumes:
+  cdc-mongodb-vol:

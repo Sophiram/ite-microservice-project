@@ -27,6 +27,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @RequestMapping("/api/products")
 public class ProductController {
+    private final kh.edu.istad.platform.product.restapi.dto.CatalogMapper catalog;
     private final CreateProductUseCase createProduct;
     private final UpdateProductUseCase updateProduct;
     private final QueryProductUseCase queryProducts;
@@ -36,23 +37,23 @@ public class ProductController {
     public ProductResponse create(@Valid @RequestBody ProductRequest request) {
         var command = new CreateProductCommand(request.businessId(), request.sku(), request.name(),
                 request.description(), request.unitPrice(), request.currency(), request.availableQuantity());
-        return ProductResponse.from(createProduct.execute(command));
+        return catalog.map(createProduct.execute(command));
     }
 
     @PutMapping("/{id}")
     public ProductResponse update(@PathVariable UUID id, @Valid @RequestBody ProductUpdateRequest request) {
         var command = new UpdateProductCommand(id, request.sku(), request.name(), request.description(), request.unitPrice(),
                 request.currency(), request.availableQuantity(), request.status());
-        return ProductResponse.from(updateProduct.execute(command));
+        return catalog.map(updateProduct.execute(command));
     }
 
     @GetMapping("/{id}")
     public ProductResponse getById(@PathVariable UUID id) {
-        return ProductResponse.from(queryProducts.findById(id));
+        return catalog.map(queryProducts.findById(id));
     }
 
     @GetMapping
     public List<ProductResponse> getAll() {
-        return queryProducts.findAll().stream().map(ProductResponse::from).toList();
+        return queryProducts.findAll().stream().map(catalog::map).toList();
     }
 }
